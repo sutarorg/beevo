@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const form = await request.formData(); const file = form.get("file");
     if (!(file instanceof File)) return jsonError("Choose a digital file.", 400, "digital_asset_missing", "file");
     if (file.size > MAX_DIGITAL_ASSET_BYTES) throw new InputError("Digital asset must be larger than 0 bytes and no more than 50 MB", "file");
-    const bytes = Buffer.from(await file.arrayBuffer()); const detected = detectDigitalAsset(bytes, bytes.length, file.name);
+    const bytes = Buffer.from(await file.arrayBuffer()); const detected = detectDigitalAsset(bytes, bytes.length);
     const path = `${result.context.store!.id}/products/${id}/assets/${crypto.randomUUID()}.${detected.extension}`;
     const { error: uploadError } = await result.context.supabase.storage.from("digital-assets").upload(path, bytes, { contentType: detected.mimeType, upsert: false });
     if (uploadError) return jsonError("We could not upload that digital asset.", 400, "digital_asset_upload_failed");

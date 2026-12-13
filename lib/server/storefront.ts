@@ -75,7 +75,12 @@ export async function getPublicProducts(supabase: SupabaseClient, storeId: strin
     // private media foreign keys never cross the public component boundary.
     variants: (variantMap.get(product.id) ?? [])
       .filter((variant) => !product.inventory_tracking || variant.stock > 0)
-      .map(({ stock: _stock, image_id: _imageId, ...variant }) => variant),
+      .map((variant) => {
+        const publicVariant = { ...variant };
+        delete publicVariant.stock;
+        delete publicVariant.image_id;
+        return publicVariant;
+      }),
   })).filter((product) => product.variants.length > 0);
 }
 

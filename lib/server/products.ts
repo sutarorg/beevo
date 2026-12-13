@@ -46,7 +46,12 @@ export async function readProductGraph(supabase: SupabaseLike, storeId: string, 
     category: product.category_id ? categoryMap.get(product.category_id) ?? null : null,
     // Keep private Storage paths out of the JSON graph. The media route returns
     // short-lived signed URLs to the authenticated seller when needed.
-    images: (imageMap.get(product.id) ?? []).map(({ storage_path: _storagePath, storage_bucket: _storageBucket, ...image }: any) => image),
+    images: (imageMap.get(product.id) ?? []).map((image: any) => {
+      const publicImage = { ...image };
+      delete publicImage.storage_path;
+      delete publicImage.storage_bucket;
+      return publicImage;
+    }),
     options: optionMap.get(product.id) ?? [],
     attributes: attributeMap.get(product.id) ?? [],
     input_fields: fieldMap.get(product.id) ?? [],

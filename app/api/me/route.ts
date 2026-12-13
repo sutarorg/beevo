@@ -1,8 +1,7 @@
-import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { jsonError, jsonOk } from "@/lib/http";
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   try {
     const supabase = await createClient();
     const { data: authData, error: authError } = await supabase.auth.getUser();

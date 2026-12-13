@@ -10,7 +10,11 @@ WhatsApp-first online-store builder for Indian small businesses, independent sel
 
 **Phase 3 — implemented in this branch:** seller product/category management, physical/digital/hybrid products, seller-defined options and bounded variants, private media, inventory history, customer input fields, persisted public catalogue and tenant-scoped APIs. Live Supabase migration/RLS/Storage verification remains pending because the connector is off.
 
-**Phase 4 — implemented in this branch:** public storefront catalogue/product/collection routes, browser-local cart, guest checkout, authoritative order snapshots, seller-confirmation inventory policy, safe order confirmation, seller order management and non-PII funnel analytics. Live Supabase/RLS/concurrency verification remains pending; Razorpay BEEVO subscription activation remains a separate later phase.
+**Phase 4 — implemented in this branch:** public storefront catalogue/product/collection routes, browser-local cart, guest checkout, authoritative order snapshots, seller-confirmation inventory policy, safe order confirmation, seller order management and non-PII funnel analytics. Live Supabase/RLS/concurrency verification remains pending.
+
+**Phase 5 — implemented in this branch:** verified BEEVO subscriptions through Razorpay, webhook/idempotent settlement, expiry/reconciliation jobs, admin/audit controls, contact outbox, protected cron execution and aggregate analytics. Razorpay is for BEEVO subscriptions only; seller-customer orders still use the customer-controlled WhatsApp handoff. Live provider, database, cron, email and deployment verification remains pending.
+
+**Phase 6 — source hardening and release audit:** migration 006 adds cross-table tenant-integrity and fixed-plan guards; marketing preview claims, asset provenance, QA gaps and content-approval steps are documented. The migration is not applied in this sandbox.
 
 ## Quick start
 
@@ -28,7 +32,7 @@ Apply migrations in order to a non-production Supabase project:
 
 ```bash
 supabase db push
-# or apply supabase/migrations/001_initial_schema.sql, 002_phase2_auth_onboarding_rls.sql, 003_phase3_product_management.sql, then 004_phase4_orders_checkout.sql
+# or apply supabase/migrations/001_initial_schema.sql through 006_phase6_final_hardening.sql in filename order
 ```
 
 Supabase Auth settings must allow these redirect URLs for the configured site:
@@ -57,14 +61,22 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 
 ## Docs
 
-- `MEMORY.md` — current project state, constraints and Phase 4 order requirements
+- `MEMORY.md` — current project state, constraints and release verification notes
 - `DEPLOYMENT.md` — hosting, migration and environment notes
 - `docs/beevo/` — research, architecture, database, API, security, design, assets and QA
 - `supabase/migrations/001_initial_schema.sql` — Phase 1 schema
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` — Phase 2 columns, trigger, RPCs, RLS and private logo storage
 - `supabase/migrations/003_phase3_product_management.sql` — Phase 3 product graph, RPCs, RLS and private media buckets
 - `supabase/migrations/004_phase4_orders_checkout.sql` — Phase 4 orders, snapshots, confirmation inventory and analytics RPCs/RLS
+- `supabase/migrations/005_phase5_platform_business_systems.sql` — subscriptions, Razorpay boundaries, admin/audit, outbox, jobs and analytics
+- `supabase/migrations/006_phase6_final_hardening.sql` — cross-table integrity and fixed-plan catalogue guards
+- `docs/beevo/DATABASE_SCHEMA_PHASE6.md` — Phase 6 guard rationale and live verification steps
 - `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system implementation and acceptance boundary
+- `docs/beevo/FINAL_GAP_ANALYSIS.md` — release gaps and explicit non-claims
+- `docs/beevo/FINAL_QA_REPORT.md` — local validation results and blocked live/browser checks
+- `docs/beevo/ASSET_MANIFEST.md` — static/runtime asset inventory and delivery audit
+- `docs/beevo/CONTENT_APPROVAL.md` — process for replacing preview testimonials with approved evidence
+- `docs/beevo/LINT_BASELINE.md` — warning inventory and remediation scope
 - `.env.example` — environment variable names only; never commit real secrets
 
 ## Fixed rules
@@ -82,4 +94,6 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 
 Phase 4 adds the shared public storefront at `/store/{slug}/`, product details, published collections, browser-local cart, guest checkout, token-protected order confirmation and seller order management at `/dashboard/orders/`. Guest checkout creates a server-authoritative `NEW` order request and a truthful customer-controlled WhatsApp handoff; it does not collect seller-order payments or decrement stock. A seller confirmation is the only stock decrement boundary.
 
-Apply `supabase/migrations/004_phase4_orders_checkout.sql` after migrations 001–003 in an isolated non-production Supabase project. Live RLS, Auth, Storage, inventory concurrency and order acceptance remain pending until Supabase is enabled.
+Phase 5 adds a separate verified subscription boundary for the BEEVO merchant account. The server reads one of the three fixed plan prices, verifies Razorpay order/payment/signature/provider state, settles through a protected database function, and supports webhook reconciliation, expiry, admin intervention, contact outbox and protected jobs. No seller-customer payment is introduced.
+
+Apply migrations 001–006 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage, inventory concurrency, provider, email, cron and deployment acceptance remain pending until those resources are enabled and the release matrix passes.

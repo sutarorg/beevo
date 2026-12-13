@@ -1,10 +1,9 @@
-import { NextRequest } from "next/server";
 import { getStoreContext } from "@/lib/server/store";
 import { isSupabaseConfigError, jsonError, jsonOk } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   try {
     const context = await getStoreContext();
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");

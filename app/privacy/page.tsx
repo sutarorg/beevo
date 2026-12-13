@@ -10,7 +10,7 @@ export default function Page() {
     <h2 className="h-md">Customer data in your store</h2><p>When you collect customer names, phone numbers and addresses through your store, you are the data controller for that information. Use it only to fulfil orders and communicate about them. BEEVO processes it on your behalf to operate your store.</p>
     <h2 className="h-md">Cookies and analytics</h2><p>We use only essential cookies for authentication and basic, privacy-respecting analytics events (store visits, order activity). We do not use advertising trackers on seller dashboards.</p>
     <h2 className="h-md">Data retention and deletion</h2><p>We keep account and order data while your account is active. You can request access, correction or deletion of your data by emailing tejassutar.business@gmail.com. Order and payment records may be retained where required for tax or legal compliance.</p>
-    <h2 className="h-md">Security</h2><p>Data is stored in Supabase PostgreSQL with row-level security isolating each store's data. Service-role credentials, Razorpay secrets and email keys are server-only and never shipped to browsers.</p>
+    <h2 className="h-md">Security</h2><p>Data is stored in Supabase PostgreSQL with row-level security isolating each store&apos;s data. Service-role credentials, Razorpay secrets and email keys are server-only and never shipped to browsers.</p>
     <h2 className="h-md">Contact</h2><p>Privacy enquiries: tejassutar.business@gmail.com</p>
   </div></section></>);
 }

@@ -1,10 +1,9 @@
-import { NextRequest } from "next/server";
 import { getAdminContext, adminErrorResponse } from "@/lib/server/admin";
 import { jsonError, jsonOk } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: NextRequest) {
+export async function GET() {
   try {
     const result = await getAdminContext();
     if (result.error) {

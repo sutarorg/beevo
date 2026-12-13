@@ -379,7 +379,9 @@ as $$
   ), false);
 $$;
 revoke all on function public.is_super_admin(uuid) from public;
-grant execute on function public.is_super_admin(uuid) to authenticated;
+-- This helper accepts an explicit actor UUID for the service-role-only admin
+-- intervention RPCs. Do not expose it to browser sessions as an admin oracle.
+grant execute on function public.is_super_admin(uuid) to service_role;
 
 do $$
 begin
@@ -686,8 +688,6 @@ begin
       'paymentStatus', new_payment_status,
       'amountPaise', p_amount_paise,
       'currency', p_currency,
-      'razorpayOrderId', p_razorpay_order_id,
-      'razorpayPaymentId', p_razorpay_payment_id,
       'activated', did_activate
     )
   );

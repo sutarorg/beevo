@@ -115,10 +115,12 @@ Request `{ "status": "paused" }` (or another allowed lifecycle state). The serve
 - `/dashboard/` and `/dashboard/account/` do the same and query only caller-owned rows through RLS.
 - `/store/{slug}/` uses public RLS and returns only published stores. Unpublished/expired/suspended stores are not public.
 
-## Later phase contracts
+## Phase 5 subscription contracts
 
-- `POST /api/subscriptions/checkout` (later subscription phase): accepts only a plan ID, reads amount from `subscription_plans`, creates a Razorpay order server-side.
-- `POST /api/webhooks/razorpay` (later subscription phase): verifies signature, deduplicates event ID and activates/extends `store_subscriptions`.
+- `POST /api/subscriptions/orders`: accepts only a fixed plan ID after seller authentication, reads the authoritative amount from `subscription_plans`, and creates a Razorpay order server-side.
+- `POST /api/subscriptions/verify`: accepts the provider callback only after same-origin/authentication checks, verifies the signature and provider order/payment/amount/currency state, then settles through the service-role database boundary.
+- `POST /api/webhooks/razorpay`: verifies the exact raw-body signature, deduplicates the provider event and applies the database subscription state machine.
+- `POST /api/jobs`: requires the protected runner token and executes expiry, reconciliation, outbox, cleanup and aggregate jobs with persisted run state.
 - `POST /api/store/[slug]/orders` (Phase 4): accepts guest cart references, necessary customer details and an idempotency key; validates the eligible catalogue and returns a token-protected confirmation path plus truthful encoded `wa.me` handoff. Customer presses Send; it is not a confirmation receipt.
 - `GET /api/orders` and `GET/PATCH /api/orders/[id]` (Phase 4): tenant-scoped seller list/detail/search/filter and status/event-history operations. The server derives the store from the authenticated membership; no browser store ID is accepted.
 - `POST /api/store/[slug]/analytics` and `GET /api/analytics` (Phase 4): allow-listed non-PII public funnel writes and aggregate seller reads.

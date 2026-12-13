@@ -71,8 +71,6 @@ Owner-only RPC. It rejects invalid transitions and rejects `published` unless a 
 
 The `is_store_member()` and `is_store_owner()` helper functions are `SECURITY DEFINER`, use a fixed `search_path`, and derive the identity from `auth.uid()`. They prevent cross-tenant access without trusting request parameters.
 
-## Future schema dependencies
-
 ## Phase 4 order and checkout boundary
 
 `customers` remains store-private and gains optional email/notes/delivery JSON. `orders` gains:
@@ -90,7 +88,7 @@ The `is_store_member()` and `is_store_owner()` helper functions are `SECURITY DE
 
 `analytics_rate_limits` is private. `record_public_analytics_event()` accepts only five client funnel events, an opaque hex visitor key and a small product-slug metadata field, with a database daily cap; the atomic order RPC writes the separate authoritative `order_created` event. Seller analytics reads return aggregate event counts only.
 
-The fixed BEEVO subscription tables remain the payment boundary for the later Razorpay phase. That phase must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model.
+The fixed BEEVO subscription tables are the only payment boundary for BEEVO merchant subscriptions. Phase 5 adds verified Razorpay state transitions and idempotent webhook processing; seller-customer orders remain payment-free and do not call the provider.
 
 ## Phase 5 subscription, operations and analytics schema
 

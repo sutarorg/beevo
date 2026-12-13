@@ -3,7 +3,6 @@ import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { getStoreContext } from "@/lib/server/store";
 import { InputError, cleanText } from "@/lib/validation";
 import { validateProductSlug } from "@/lib/product-validation";
-import { slugifyStoreName } from "@/lib/validation";
 
 type Params = { params: Promise<{ id: string }> };
 async function categoryContext(id: string) {

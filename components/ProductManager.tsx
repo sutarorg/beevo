@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { IconArchive, IconArrowRight, IconCheck, IconPackage, IconPlus, IconSearch, IconTag, IconZap } from "@/components/Icons";
+import { IconArchive, IconArrowRight, IconPackage, IconPlus, IconSearch, IconTag, IconZap } from "@/components/Icons";
 
 type Product = { id: string; name: string; slug: string; product_type: string; publication_status: string; base_price_paise: number; available: boolean; variants?: unknown[]; images?: unknown[]; category?: { name?: string } | null };
-type Category = { id: string; name: string; slug: string; publication_status: string; sort_order: number };
-
 function money(paise: number) { return `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`; }
 
 export default function ProductManager() {
   const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -19,10 +16,10 @@ export default function ProductManager() {
   async function load() {
     setLoading(true);
     try {
-      const [productsResponse, categoriesResponse] = await Promise.all([fetch("/api/products/", { credentials: "same-origin" }), fetch("/api/categories/", { credentials: "same-origin" })]);
-      const productsData = await productsResponse.json().catch(() => ({})); const categoriesData = await categoriesResponse.json().catch(() => ({}));
+      const productsResponse = await fetch("/api/products/", { credentials: "same-origin" });
+      const productsData = await productsResponse.json().catch(() => ({}));
       if (!productsResponse.ok) throw new Error(productsData.error?.message ?? "Could not load products");
-      setProducts(productsData.products ?? []); setCategories(categoriesData.categories ?? []);
+      setProducts(productsData.products ?? []);
     } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load products"); }
     finally { setLoading(false); }
   }

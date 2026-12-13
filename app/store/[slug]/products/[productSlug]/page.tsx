@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import { getEligiblePublicStore, getPublicProducts } from "@/lib/server/storefront";
-import { BrandMark, IconArrowLeft, IconBag, IconCheck, IconMessage, IconPackage, IconShield } from "@/components/Icons";
+import { BrandMark, IconArrowLeft, IconCheck, IconMessage, IconPackage, IconShield } from "@/components/Icons";
 import ProductPurchaseCard from "@/components/ProductPurchaseCard";
 import { StoreCartLink } from "@/components/StorefrontCart";
 import StorefrontAnalytics from "@/components/StorefrontAnalytics";

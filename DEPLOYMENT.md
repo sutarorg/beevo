@@ -1,53 +1,103 @@
-# BEEVO — Deployment (Vercel)
+# BEEVO — deployment and release runbook
 
-## Phase 1 (marketing site)
+BEEVO is a Next.js application with Supabase Auth/Postgres/Storage and a separate Razorpay subscription boundary. Use an isolated non-production project for every first migration, provider, email and cron test. The connected Supabase and Vercel apps are off for this branch; no live deployment or migration has been run from this sandbox.
 
-1. Push to GitHub (`sutarorg/beevo`).
-2. Import the repo in Vercel; framework preset: Next.js.
-3. Set custom domain `beevo.in` in Vercel project settings; add DNS records Vercel provides.
-4. Verify: `npm run build` passes; check `/sitemap.xml` and `/robots.txt`.
+## 1. Build and host
 
-## Phase 2/3 — Supabase Auth, onboarding and product management
+1. Push the current branch to GitHub and import the repository in Vercel with the Next.js preset.
+2. Add the production domain only after the isolated acceptance matrix passes. Configure the DNS records Vercel provides.
+3. Set the environment variables in `.env.example`; keep service-role, provider, email, job and bootstrap secrets server-only. Never expose them with a `NEXT_PUBLIC_` prefix.
+4. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` in CI before allowing a production deployment.
+5. Verify `/sitemap.xml`, `/robots.txt`, canonical URLs, the public SEO pages and the default storefront theme in a real preview deployment.
 
-The Supabase project must be a non-production project first. The Supabase/Vercel connected apps are not used by this branch until explicitly enabled.
+Required public variables:
 
-1. Create/configure a Supabase project and apply, in order:
-   - `supabase/migrations/001_initial_schema.sql`
-   - `supabase/migrations/002_phase2_auth_onboarding_rls.sql`
-   - `supabase/migrations/003_phase3_product_management.sql`
-   - `supabase/migrations/004_phase4_orders_checkout.sql`
+- `NEXT_PUBLIC_SITE_URL` — the exact canonical origin, for example `https://beevo.in`.
+- `NEXT_PUBLIC_SUPABASE_URL`.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy anon-key fallback).
 
-   Migration 003 creates private `product-media` and `digital-assets` buckets and replaces the Phase 2 catalogue policies. Migration 004 adds the atomic guest-order/snapshot boundary, token-protected confirmation, seller-only transition/inventory RPCs and analytics abuse controls. Parse/apply them only after 001–003; live application has not been run in this sandbox.
-2. In Vercel, add:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
-   - `SUPABASE_SERVICE_ROLE_KEY` only if a future server job needs it; never expose it to the browser.
-   - `NEXT_PUBLIC_SITE_URL=https://beevo.in`
-3. In Supabase Auth URL Configuration, set the production Site URL and allow the exact callback origin/path:
-   - `https://beevo.in/auth/callback/`
-   - `https://beevo.in/auth/callback/?next=/onboarding/`
-   - `https://beevo.in/auth/callback/?next=/reset-password/`
-   Add the Vercel preview callback URLs separately for preview testing.
-4. Enable the email provider and configure its sender/SMTP settings. Supabase sends verification/recovery email in this phase; Resend is a later BEEVO transactional-email integration.
-5. Confirm the `store-assets`, `product-media` and `digital-assets` private buckets and their Storage RLS policies exist after migration. Verify signed URL expiry and that anonymous access is denied.
-6. Run the isolated checks with two non-production accounts before production: `npm run test:e2e` and `npm run test:integration`. Add the Phase 3 fixtures required by `tests/integration/phase3-product-management.test.ts`; do not paste test credentials into the repository.
-7. Inspect the Auth trigger, RPC grants, RLS policies, private bucket policies, one-store/slug constraints, product graph constraints, variant generation and inventory history in the SQL editor before enabling seller traffic.
-8. Verify product media with actual byte signatures, not browser MIME declarations, and retain the Phase 3 policy that digital assets are never public.
+Required server-only variables for the enabled features:
 
-## Later additions
+- `SUPABASE_SERVICE_ROLE_KEY` for verified provider settlement, admin interventions and scheduled jobs.
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` for BEEVO subscriptions only.
+- `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_RECIPIENT`, and `CONTACT_RATE_LIMIT_SECRET` for the contact outbox.
+- `JOB_RUNNER_TOKEN` or `CRON_SECRET` for the protected job endpoint.
+- `ADMIN_BOOTSTRAP_TOKEN` for the one-time first-admin bootstrap.
 
-- Add Razorpay test/live variables from `.env.example` only in the separate BEEVO subscription phase; Razorpay is never seller-order payment.
-- Configure the Razorpay webhook URL and verify its signature server-side when that phase is implemented.
-- Add Resend variables only when the later outbox integration is implemented.
+## 2. Apply the database migrations
 
-## Notes
+In a disposable/non-production Supabase project, apply these files in filename order:
+
+1. `supabase/migrations/001_initial_schema.sql`
+2. `supabase/migrations/002_phase2_auth_onboarding_rls.sql`
+3. `supabase/migrations/003_phase3_product_management.sql`
+4. `supabase/migrations/004_phase4_orders_checkout.sql`
+5. `supabase/migrations/005_phase5_platform_business_systems.sql`
+6. `supabase/migrations/006_phase6_final_hardening.sql`
+
+Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards.
+
+After application, record:
+
+- migration success and any notices/errors;
+- RLS enabled on every private table and Storage policy;
+- function `EXECUTE` grants, especially service-role-only admin/provider helpers;
+- the three fixed plans and their integer paise values;
+- private bucket names and signed URL expiry;
+- a clean rollback/restore plan before any production application.
+
+Do not treat the committed SQL, local unit tests or a successful build as proof that Postgres accepted the migration or that RLS behaves correctly. This repository currently has no live migration result.
+
+## 3. Configure Supabase Auth and Storage
+
+Set the production Site URL and allow the exact callback paths:
+
+- `https://beevo.in/auth/callback/`
+- `https://beevo.in/auth/callback/?next=/onboarding/`
+- `https://beevo.in/auth/callback/?next=/reset-password/`
+
+Add equivalent Vercel preview callback URLs only for preview testing. Enable email verification and password recovery with a verified sender/SMTP configuration. Verify that recovery links create the expected callback session and that no external `next` path is accepted.
+
+Confirm private `store-assets`, `product-media` and `digital-assets` buckets. Test upload byte-signature checks, size/dimension limits, path scoping, signed URL expiry, replacement/deletion cleanup and anonymous denial. Do not make digital assets public.
+
+## 4. Configure Razorpay and email in test mode
+
+Razorpay is used only to activate the BEEVO merchant subscription. It is not used for seller-customer orders. Before production:
+
+1. Create test-mode credentials and a test webhook endpoint.
+2. Verify the server creates orders only for the fixed plan amount read from the database, in INR paise, with partial payment disabled.
+3. Exercise valid, invalid, duplicate, mismatched-order, mismatched-amount, mismatched-currency, failed and out-of-order callbacks.
+4. Verify raw-body webhook HMAC checking, provider fetches, idempotent event handling, settlement activation, refunds/expiry and reconciliation.
+5. Confirm provider IDs and secrets are not returned in public API responses or logged in audit payloads.
+6. Configure Resend only after the contact outbox is tested for validation, rate limiting, claim/ack/retry and provider failure. Verify sender/domain and recipient configuration.
+
+No live provider result is claimed in this repository-only audit.
+
+## 5. Configure protected jobs and Vercel cron
+
+`vercel.json` schedules `/api/jobs/?job=all` hourly. The endpoint still requires a constant-time checked `JOB_RUNNER_TOKEN`/`CRON_SECRET`, records `job_runs`, claims work with database locks and bounds retries. Configure the same secret in Vercel and the isolated Supabase test environment; do not rely on the cron path itself as authentication.
+
+After deployment, verify expiry, reconciliation and outbox jobs with controlled fixtures, duplicate invocations and concurrent invocations. Confirm a missed job does not reopen an expired storefront: public reads and guest-order creation independently require future active eligibility. Vercel cron scheduling has not been verified from this sandbox.
+
+## 6. Release acceptance gates
+
+Before production traffic, use two isolated seller accounts and a disposable buyer fixture to run:
+
+- unit and integration suites, with the required `E2E_PHASE5_*` variables for live integration;
+- Playwright Chromium smoke, auth, product-management and storefront/order flows;
+- two-seller RLS reads/writes, Storage policy and signed URL checks;
+- order idempotency, snapshot immutability and concurrent confirmation/inventory checks;
+- Razorpay test-mode verification, webhook and reconciliation matrix;
+- contact outbox, job-token, admin bootstrap/intervention and audit append-only checks;
+- responsive/keyboard/accessibility review at 360, 768, 1024 and 1440 CSS-pixel widths;
+- SEO/canonical/sitemap/robots and asset-crop review in a deployed preview.
+
+Record pass/fail evidence in `docs/beevo/FINAL_QA_REPORT.md`. A skipped integration suite, missing browser executable, local build, or source review must be labelled as such rather than promoted to a live acceptance result.
+
+## Operational notes
 
 - `proxy.ts` is the Next 16 session-refresh convention; do not replace it with a client-only auth check.
-- Static marketing pages are prerendered; auth/dashboard/store pages are dynamic and require Supabase environment variables.
-- Preview deployments: every PR gets a Vercel preview URL for visual QA. Add each preview callback URL in Supabase Auth before testing email links.
-
-## Phase 4 — storefront, guest orders and seller confirmation
-
-Before testing this phase, apply `supabase/migrations/004_phase4_orders_checkout.sql` after 001–003 in the same isolated non-production Supabase project. Verify the token-protected confirmation RPC, anonymous guest order RPC grants, seller-only order read policies, status transition RPCs, immutable order/item/event/inventory history and analytics rate-limit table. Do not enable production ordering until the Phase 4 matrix in `docs/beevo/QA_MATRIX.md` passes with two isolated seller fixtures.
-
-No Razorpay seller checkout is introduced. Razorpay remains reserved for the later BEEVO subscription flow. The customer opens the encoded `wa.me` link and presses Send manually.
+- Static marketing pages are prerendered; auth, dashboard and storefront data paths are dynamic and require Supabase configuration.
+- The customer-controlled WhatsApp URL is a handoff, not a sent/delivered/read confirmation. The customer must press Send and the seller confirms availability separately.
+- Product uploads are private runtime media. Marketing JPEGs in `public/images` are illustrative assets and are catalogued in `docs/beevo/ASSET_MANIFEST.md`.
+- If any secret reaches a browser bundle, log, repository or support ticket, revoke and rotate it before continuing the release.

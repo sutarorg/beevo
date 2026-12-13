@@ -28,7 +28,7 @@
 ## Secrets and service role
 
 - `NEXT_PUBLIC_SUPABASE_URL` and publishable/anon key are browser-safe. `SUPABASE_SERVICE_ROLE_KEY`, Razorpay secrets and Resend keys are server-only and never prefixed `NEXT_PUBLIC_`.
-- `createAdminClient()` fails in a browser and is not used for normal seller operations. Future webhooks/jobs may use it only after signature verification and explicit server-side validation.
+- `createAdminClient()` fails in a browser and is not used for normal seller operations. The current webhook, settlement, admin and job routes use it only at explicit server-side boundaries after authentication, constant-time token/HMAC checks and input validation.
 - `.env.example` contains names only. Rotate any secret that reaches a client bundle or repository.
 
 ## Storage
@@ -38,27 +38,27 @@
 
 ## Product rules
 
-- Razorpay, when added in the later subscription phase, is for BEEVO subscriptions only; never seller-order payments. Amounts are server-read integer paise from `subscription_plans`.
+- Razorpay is implemented as an isolated BEEVO subscription boundary only; it is never used for seller-order payments. Amounts are server-read integer paise from `subscription_plans`.
 - WhatsApp is a customer-controlled handoff: the customer presses send. BEEVO never claims opening WhatsApp means delivered/read.
 - No free plan/trial, no fake stats/reviews, and no automatic publication without a verified active subscription.
 
 ## Operational verification still required
 
-The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–005 in an isolated non-production project, inspect policies with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job tests, configure Auth redirect URLs/email/provider resources, and rotate test credentials.
+The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–006 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
 
 ## Phase 3 product, media and inventory boundaries
 
 - Product routes resolve the authenticated caller with `auth.getUser()` and `store_members`; no request body can select a seller, user, role or tenant. Postgres product/category constraints and RLS remain authoritative even if a route is bypassed.
 - Products accept only `physical`, `digital` or `hybrid`; URLs are lower-case store-scoped slugs; money and stock are bounded integers. Compare-at prices cannot be below current prices. Product options are relational and seller-defined; attributes and customer input fields are separate and never silently become variants.
 - Product creation is the `create_product_graph()` transaction. Variant generation creates only bounded Cartesian combinations or a `default` optionless variant, archives stale combinations, and rejects duplicate/invalid mappings. Direct variant table writes are not granted to authenticated members; prices/availability/image references go through `set_product_variant()`.
-- `adjust_variant_inventory()` locks the variant row and writes immutable `inventory_changes` with before/after values, delta, reason and actor. No application path decrements stock for a cart, page view or WhatsApp open. Phase 4 must define confirmed-order decrement and idempotency separately.
+- `adjust_variant_inventory()` locks the variant row and writes immutable `inventory_changes` with before/after values, delta, reason and actor. Confirmed orders are the only order-driven stock-decrement boundary; carts, page views and WhatsApp opens never decrement stock, and retries are idempotent.
 - `product-media` and `digital-assets` are private Storage buckets. Upload routes use server-generated random paths, actual byte signatures, dimensions and size limits; browser MIME declarations and filenames are not trust boundaries. Seller responses use short-lived signed URLs. Digital assets have no public Storage or database policy and V1 fulfilment is manual through WhatsApp.
 - Product images are private by default in V1. The public storefront can show catalogue records only after `is_public_product()` passes; it does not expose private digital files or unsigned object paths. Any later public image strategy must be explicitly reviewed.
 - Publication/archive transitions use database RPCs. Public RLS excludes drafts, archived products, unavailable products, ineligible stores and products without a sellable active variant. Historical product/order meaning is protected by order-item snapshot columns for Phase 4.
 
 ## Phase 3 live verification still required
 
-Migration 003 has not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success against 001/002; owner/member/cross-tenant product/category/option/variant reads and writes; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS or Storage acceptance.
+Migrations 001–006 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
 
 ## Phase 4 order, checkout and analytics boundaries
 
