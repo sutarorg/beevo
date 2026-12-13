@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import Landing from "@/components/Landing";
+export const metadata: Metadata = { title: "Online Store Builder for Indian Sellers", description: "Create your own online store with BEEVO — products, variants and WhatsApp orders." };
+export default function Page() {
+  return <Landing eyebrow="Online store builder" h1={<>Your own online store, <span className="lime">not a marketplace listing.</span></>} lead="Build a storefront at beevo.in/your-store, add your catalogue, and let customers order through WhatsApp. You keep your customers and your brand." img="/images/catalogue.jpg" alt="Product catalogue flat lay" paras={["An online store builder should give you ownership: your URL, your catalogue, your customer relationship. BEEVO is not a marketplace — each seller owns an independent storefront.", "Add products with photos and prices, organise them into categories, and define options and variants for size, colour and more. Publish when ready and share the link anywhere."]} checks={["Your own store URL", "Categories, products, options and variants", "WhatsApp order handoff", "Order list and store analytics"]} limits="BEEVO does not process payments for your orders in V1. Customers confirm with you on WhatsApp and pay you directly (UPI, COD, etc.)." />;
+}

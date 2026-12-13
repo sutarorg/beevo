@@ -1,0 +1,6 @@
+import type { Metadata } from "next";
+import Landing from "@/components/Landing";
+export const metadata: Metadata = { title: "Sell Jewellery Online", description: "Jewellery storefronts with clear product details and WhatsApp orders." };
+export default function Page() {
+  return <Landing eyebrow="Sell jewellery online" h1={<>Show every detail. <span className="lime">Take the order on WhatsApp.</span></>} lead="Present pieces with clear photos and descriptions, then confirm the order in conversation where trust is built." img="/images/jewellery.jpg" alt="Gold and pearl jewellery on green velvet" paras={["Jewellery is sold on trust and detail. A storefront lets customers see close-up photos, materials and prices before they message — and lets you present new pieces without re-sending photos one by one.", "The order summary includes the exact piece and variant, so there is no confusion about which item was ordered."]} checks={["Clear product pages with photos", "Variants for designs and sets", "Order summary with exact item details", "Conversation stays on WhatsApp"]} limits="BEEVO does not verify materials or process payments — you confirm authenticity and payment directly with the customer." />;
+}
