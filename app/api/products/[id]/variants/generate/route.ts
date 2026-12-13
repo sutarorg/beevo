@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { getStoreContext } from "@/lib/server/store";
-import { readProductGraph } from "@/lib/server/products";
 import { MAX_VARIANTS } from "@/lib/products";
 
 type Params = { params: Promise<{ id: string }> };

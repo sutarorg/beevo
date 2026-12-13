@@ -1,15 +1,13 @@
 import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
-import { cleanText, InputError, normalizeIndianPhone, rupeesToPaise, slugifyStoreName, validateCategory, validateEmail, validateFirstProduct, validatePlanId, validateStoreSlug } from "@/lib/validation";
+import { cleanText, InputError, normalizeIndianPhone, slugifyStoreName, validateCategory, validateEmail, validateFirstProduct, validatePlanId, validateStoreSlug } from "@/lib/validation";
 
-const DRAFT_FIELDS = [
-  "business_name", "business_category", "contact_person", "store_name", "slug", "store_description",
-  "whatsapp_number", "business_contact_email", "business_contact_phone", "product_type", "product_name",
-  "product_description", "product_price_paise", "selected_plan_id", "current_step",
-] as const;
-
-type DraftRecord = Record<(typeof DRAFT_FIELDS)[number], unknown>;
+type DraftField =
+  | "business_name" | "business_category" | "contact_person" | "store_name" | "slug" | "store_description"
+  | "whatsapp_number" | "business_contact_email" | "business_contact_phone" | "product_type" | "product_name"
+  | "product_description" | "product_price_paise" | "selected_plan_id" | "current_step";
+type DraftRecord = Record<DraftField, unknown>;
 
 async function getAuthenticatedClient() {
   const supabase = await createClient();

@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import AuthConfigNotice from "@/components/AuthConfigNotice";
 import LogoutButton from "@/components/LogoutButton";
-import { IconArrowRight, IconCheck, IconPackage, IconShield, IconStore, IconZap } from "@/components/Icons";
+import { IconArrowRight, IconPackage, IconShield, IconStore, IconZap } from "@/components/Icons";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", description: "Manage your BEEVO store.", robots: { index: false, follow: false } };
 

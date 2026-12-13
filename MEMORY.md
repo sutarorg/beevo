@@ -2,7 +2,7 @@
 
 ## Current phase and branch
 
-**Phase 4 — public storefront, guest checkout and seller orders** is implemented in this working tree on active branch `arena/d7bc2bed-beevo`, based on main merge commit `689d3ee17118bef563bc61f4dcee5a57efc418d3`. Phase 3 was merged through PR #3 before this branch began.
+**Phase 6 — final hardening and release audit** is implemented in this working tree on active branch `arena/805e7dc0-beevo`, based on main merge commit `002ad7593f8bfca9d38ef538f573d6e76db18e3f`. Phases 1–5 source work is retained; live database/provider/deployment/browser acceptance remains pending.
 
 Supabase and Vercel are off for this conversation. No migration has been applied, no live RLS/Storage/Auth/concurrency result is claimed, and no production resource may be used. Turn on/configure Supabase before live verification.
 
@@ -25,7 +25,7 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 - `product_variants` supports per-variant SKU, integer price/compare-at, stock, availability, active/default state and product image reference. Direct authenticated member variant writes are not granted; `set_product_variant()` is the update boundary.
 - Informational `product_attributes` and customer `product_input_fields` are separate from purchase options.
 - `inventory_changes` records immutable delta/before/after/reason/actor history. `adjust_variant_inventory()` locks the variant row and rejects negative stock. No cart/page-view/WhatsApp decrement exists.
-- `order_items` has product/variant/option snapshot columns. Phase 4 must populate them for every new order.
+- `order_items` has product/variant/option snapshot columns, populated by the Phase 4 guest-order RPC for every new order.
 - RPCs include atomic product creation, variant generation/update, publication/archive, category publication/reorder, attribute replacement, image primary/reorder and inventory adjustment. Security-definer functions fix `search_path`, derive `auth.uid()` and validate store membership.
 
 ### Server APIs and validation
@@ -64,9 +64,9 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 - Unit coverage: product limits/options/prices/stock, image signatures/dimensions, digital byte sniffing and Phase 4 checkout/WhatsApp validation in `tests/unit/`.
 - Live-integration scaffolds: `tests/integration/phase3-product-management.test.ts` and the Phase 4 order/RLS fixture; they are skipped without isolated non-production Supabase fixtures.
 - Browser scaffolds: `tests/e2e/product-management.spec.ts` and the Phase 4 storefront/order route spec; they are skipped without isolated Auth/Supabase variables.
-- Latest local checks pass: `npm run typecheck`, `npm test` (5 files passed, 3 skipped; 22 tests passed, 8 skipped), `npm run build`, all migration parses with `pglast` (001–004: 52/91/253/85 statements) and staged `git diff --cached --check`. Build emitted the complete App Router route list. `npm run test:e2e` remains blocked because the sandbox has no Playwright Chromium executable; no browser result is claimed.
-- Latest built `next start` smoke check returned `/` 200, `/store/demo/` 404, cart/checkout/dashboard orders 200, unavailable availability 503, guest order GET 405 and seller order/analytics APIs 503 without configuration. Responsive/browser checks remain pending.
-- `npm run lint` is not usable with this Next 16 project because the legacy `next lint` command interprets `lint` as a directory; no lint result is claimed.
+- Latest local checks pass: `npm run typecheck`, `npm test` (30 passed / 10 skipped across 7 passing / 4 skipped files), `npm run build`, all six migration parses with `pglast`, and `git diff --check`. Build emitted the complete App Router route list. `npm run test:e2e` remains blocked because the sandbox has no Playwright Chromium executable; the final run reported 52 browser-launch failures and 18 skipped tests, so no browser result is claimed.
+- Responsive/browser checks, screenshot capture and deployed-preview smoke remain pending. No local HTTP smoke result is promoted to live acceptance.
+- `npm run lint` now uses ESLint flat config and exits 0 with 0 errors and 69 warnings; the warning baseline is documented in `docs/beevo/LINT_BASELINE.md`. Warnings remain scoped, not claimed as resolved.
 - No Supabase migration, RLS, Storage, Auth email, signed URL or live concurrency result may be called passed until Supabase is enabled and a non-production project is configured.
 
 ## Exact Phase 4 order-system requirements — do not reorder
@@ -81,7 +81,7 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 8. Keep seller-customer order flows separate from Razorpay BEEVO subscription payments. Razorpay remains only for ₹299/₹799/₹2,499 BEEVO plans.
 9. Test current-price re-read, invalid combinations, archive/unavailable rejection, snapshots, concurrent confirmed-order stock, idempotent retries, cross-tenant access, truthful WhatsApp text and no-decrement cart/page/WhatsApp paths before public enablement.
 
-## Phase 5 implementation (current branch `arena/dcc10492-beevo`)
+## Phase 5 implementation retained in the current branch
 
 ### Completed in code
 
@@ -99,7 +99,7 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 - `npm test`: passing after Phase 5 test additions; live integration fixtures remain skipped.
 - `npm run build`: passing and includes Phase 5 routes.
 - No Supabase, Vercel, Razorpay or Resend connected-app/live operation was performed. Supabase and Vercel are off for this conversation. Do not claim migration/RLS/provider/cron/deployment verification until the user turns on the relevant app and provides isolated non-production configuration.
-- Playwright Chromium remains unavailable; no browser result is claimed. `npm run lint` remains unusable because this Next 16 project still invokes legacy `next lint`.
+- Playwright Chromium remains unavailable; no browser result is claimed. ESLint now runs through the flat-config command and reports 0 errors plus the documented warning baseline.
 
 ### Phase 5 invariants to preserve
 
@@ -114,12 +114,17 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 
 - Fixed the Resend retry helper/SQL backoff cap consistently, tightened 64-character HMAC hex validation, separated the webhook-only secret check, corrected the reconciliation SDK call shape, hardened duplicate subscription payment matching to the caller's store/plan/amount/currency, and added current-payment refund revocation without revoking a later renewal.
 - Added skipped integration fixtures in `tests/integration/phase5-platform.test.ts` for fixed plans, tenant isolation and private Phase 5 tables; they activate only with documented isolated `E2E_PHASE5_*` variables.
-- Final local results: `npm test -- --reporter=dot` = 29 passing / 10 skipped across 6 passing / 4 skipped files; `npm run typecheck` passed; `npm run build` passed and generated the Phase 5 route set; `git diff --check` passed; pglast parsed migration 005 as 144 SQL statements. Vitest emits only the known Vite native-config warning.
-- `npm run lint` was checked and still fails before linting because legacy `next lint` treats `lint` as a project directory under Next 16; this remains documented and no lint result is claimed.
-- The branch is staged for the final commit; no live Supabase, provider, email, Vercel cron/deployment, or browser operation was performed.
+- Final repository-only results: `npm test` = 30 passing / 10 skipped across 7 passing / 4 skipped files; `npm run typecheck` passed; `npm run build` passed and generated the Phase 5/6 route set; `git diff --check` passed; pglast parsed migrations 001–006. Vitest emits only the known Vite native-config warning.
+- `npm run lint` exits 0 with 69 warnings and 0 errors. `npm run test:integration` exits 0 but all 4 suites/10 tests are skipped without live configuration. No live Supabase, provider, email, Vercel cron/deployment, or browser operation was performed.
 
-### Delivery
+### Delivery history
 
-- Committed as `4c7060d` (`Implement Phase 5 platform business systems`) on `arena/dcc10492-beevo`.
-- Pushed to `origin/arena/dcc10492-beevo`.
-- Opened PR #5: <https://github.com/sutarorg/beevo/pull/5>. It is open and currently reported mergeable with no GitHub checks configured.
+- The Phase 5 work was previously delivered from an earlier branch. This current Phase 6 session is on `arena/805e7dc0-beevo`; do not use the earlier branch/PR details as the current delivery state.
+
+
+## Phase 6 final audit (2026-12-13)
+
+- `supabase/migrations/006_phase6_final_hardening.sql` adds category/store, product-input-field parent-store, inventory-history parent and fixed-plan catalogue triggers. It parses successfully but remains unapplied.
+- `docs/beevo/FINAL_GAP_ANALYSIS.md` and `docs/beevo/FINAL_QA_REPORT.md` are the release source of truth for remaining blockers and exact local results. `docs/beevo/ASSET_MANIFEST.md`, `CONTENT_APPROVAL.md`, `DATABASE_SCHEMA_PHASE6.md` and `LINT_BASELINE.md` capture the asset, content, SQL-hardening and warning decisions.
+- Testimonials and product-story UI are explicitly preview/illustrative; no fabricated ratings, counts, verified identities, delivered/read claims or customer screenshots are presented.
+- The current branch has not applied migrations and has not used connected Supabase/Vercel resources. Do not claim live RLS, Storage, Auth, provider, cron, email, deployment, public product-image or browser verification until isolated resources are enabled and the release gates pass.

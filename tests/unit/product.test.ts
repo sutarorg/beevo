@@ -31,8 +31,8 @@ describe("Phase 3 media sniffing", () => {
     expect(() => detectImage(Buffer.from("not an image"), 12)).toThrow(/valid/i);
   });
   it("accepts signed digital formats and rejects extension-only binaries", () => {
-    expect(detectDigitalAsset(Buffer.from("%PDF-1.7\n"), 9, "anything.exe")).toMatchObject({ mimeType: "application/pdf" });
-    expect(detectDigitalAsset(Buffer.from("hello, beevo\n"), 13, "payload.bin")).toMatchObject({ mimeType: "text/plain" });
-    expect(() => detectDigitalAsset(Buffer.from([0, 1, 2, 3]), 4, "file.pdf")).toThrow(/supported/i);
+    expect(detectDigitalAsset(Buffer.from("%PDF-1.7\n"), 9)).toMatchObject({ mimeType: "application/pdf" });
+    expect(detectDigitalAsset(Buffer.from("hello, beevo\n"), 13)).toMatchObject({ mimeType: "text/plain" });
+    expect(() => detectDigitalAsset(Buffer.from([0, 1, 2, 3]), 4)).toThrow(/supported/i);
   });
 });

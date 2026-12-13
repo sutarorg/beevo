@@ -11,7 +11,7 @@ function looksLikeUtf8Text(buffer: Buffer) {
 }
 
 /** Detect the bytes, not the browser-declared MIME type or filename extension. */
-export function detectDigitalAsset(buffer: Buffer, size: number, _filename: string): DetectedDigitalAsset {
+export function detectDigitalAsset(buffer: Buffer, size: number): DetectedDigitalAsset {
   if (size <= 0 || size > MAX_DIGITAL_ASSET_BYTES || buffer.length !== size) throw new InputError("Digital asset must be larger than 0 bytes and no more than 50 MB", "file");
   if (buffer.subarray(0, 5).toString("ascii") === "%PDF-") return { mimeType: "application/pdf", extension: "pdf" };
   if (buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && (buffer[2] === 0x03 || buffer[2] === 0x05 || buffer[2] === 0x07)) return { mimeType: "application/zip", extension: "zip" };

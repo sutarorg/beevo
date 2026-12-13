@@ -8,7 +8,7 @@ import {
   IconStore, IconPackage, IconLink, IconMessage, IconBag, IconChart, IconCheck,
   IconArrowRight, IconArrowUpRight, IconCamera, IconLayers, IconShield, IconZap,
   IconUsers, IconFile, IconShare, IconPhone, IconGlobe, IconGrid, IconReceipt,
-  IconPalette, IconStar, BrandMark,
+  IconPalette, BrandMark,
 } from "@/components/Icons";
 
 const Deco = () => (
@@ -139,7 +139,7 @@ export function Stories() {
   return (
     <section className="dark section on-dark">
       <div className="wrap">
-        <div className="center"><span className="eyebrow"><IconLayers /> Product stories</span><h2 className="h-lg" style={{ marginTop: 14 }}>One store. Every part of selling.</h2></div>
+        <div className="center"><span className="eyebrow"><IconLayers /> Product stories</span><h2 className="h-lg" style={{ marginTop: 14 }}>One store. Every part of selling.</h2><p className="lead" style={{ maxWidth: 660, margin: "14px auto 0" }}>Illustrative UI previews for the product direction — not customer screenshots or live store data.</p></div>
 
         <div className="story">
           <div>
@@ -149,7 +149,7 @@ export function Stories() {
             <Link className="story-link" href="/online-store-builder/">See the storefront <IconArrowRight /></Link>
           </div>
           <BrowserMock url="beevo.in/your-store">
-            <div className="mock-head"><BrandMark size={30} /><span><b>Your Store</b><small>Open now · Ships across India</small></span></div>
+            <div className="mock-head"><BrandMark size={30} /><span><b>Your Store</b><small>Catalogue published · WhatsApp orders</small></span></div>
             <div className="mock-grid">
               <div className="mock-item"><Image src="/images/catalogue.jpg" alt="" width={160} height={115} /><b>Handloom Kurta</b><small>Cotton · 3 colours</small><div className="pr">₹899</div></div>
               <div className="mock-item"><Image src="/images/jewellery.jpg" alt="" width={160} height={115} /><b>Pearl Necklace Set</b><small>Gold-plated</small><div className="pr">₹1,499</div></div>
@@ -224,7 +224,7 @@ export function Testimonials() {
           </div>
           <div style={{ display: "flex", gap: 16, alignItems: "stretch" }}>
             <div className="card testi-card" style={{ flex: 1 }}>
-              <div className="stars" aria-label="Sample star rating">{[0, 1, 2, 3, 4].map((i) => <IconStar key={i} />)}</div>
+              <div className="preview-quote-label"><IconShield /> Preview quote layout — no rating</div>
               <blockquote>&ldquo;{TESTIMONIALS_PREVIEW[0].quote}&rdquo;</blockquote>
               <div className="testi-who"><span className="avatar" aria-hidden="true">S</span><span><b>{TESTIMONIALS_PREVIEW[0].name}</b><br /><small style={{ color: "var(--muted)" }}>{TESTIMONIALS_PREVIEW[0].role}</small></span></div>
               <span className="preview-flag"><IconShield /> Preview only — sample testimonial, not a verified customer</span>

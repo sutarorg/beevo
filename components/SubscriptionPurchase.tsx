@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { PLANS, type Plan } from "@/lib/site";
 import { formatINR } from "@/lib/format";

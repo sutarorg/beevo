@@ -1,14 +1,15 @@
 import { test, expect } from "@playwright/test";
 
-const hasAuthEnvironment = Boolean(
+const hasPublicAuthEnvironment = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) &&
-  process.env.E2E_TEST_EMAIL &&
-  process.env.E2E_TEST_PASSWORD,
+  (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
+);
+const hasAuthEnvironment = Boolean(
+  hasPublicAuthEnvironment && process.env.E2E_TEST_EMAIL && process.env.E2E_TEST_PASSWORD,
 );
 
 test.describe("Phase 2 authentication boundaries", () => {
-  test.skip(!hasAuthEnvironment, "Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (or anon key), E2E_TEST_EMAIL and E2E_TEST_PASSWORD with a non-production Supabase account to run auth integration tests.");
+  test.skip(!hasPublicAuthEnvironment, "Set a non-production Supabase URL and publishable/anon key before running authentication boundary E2E tests.");
 
   test("protected dashboard redirects an anonymous visitor to login", async ({ page }) => {
     await page.goto("/dashboard/");

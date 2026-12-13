@@ -356,7 +356,7 @@ export const ARTICLES: Article[] = [
         "Add the link to your Google Business profile and packaging inserts.",
       ]},
       { type: "h2", text: "Step 4: Receive orders on WhatsApp" },
-      { type: "p", text: "When a customer checks out, they enter their name and address, review the order, and tap 'Order on WhatsApp'. WhatsApp opens with the summary pre-filled — product, variant, quantity, name, address — in the chat with your number. The customer reviews it and presses send. Be honest with yourself here: opening WhatsApp does not mean a message was delivered or read. The order is only real once the customer sends it and you confirm back." },
+      { type: "p", text: "When a customer checks out, they enter their name and address, review the order, and tap 'Create order request'. After the request is saved, they choose 'Open WhatsApp'. WhatsApp opens with the summary pre-filled — product, variant, quantity, name, address — in the chat with your number. The customer reviews it and presses send. Be honest with yourself here: opening WhatsApp does not mean a message was delivered or read. The order is only real once the customer sends it and you confirm back." },
       { type: "callout", text: "The order is also saved to your order list, so packing and follow-ups never depend on finding a message in chat history." },
       { type: "h2", text: "Step 5: Confirm, get paid, deliver" },
       { type: "list", items: [
@@ -391,7 +391,7 @@ export const ARTICLES: Article[] = [
       { q: "Does BEEVO send the WhatsApp message automatically?", a: "No. BEEVO opens WhatsApp with the order summary pre-filled. The customer reviews it and presses send. Opening WhatsApp does not mean a message has been delivered or read." },
     ],
     blocks: [
-      { type: "p", text: "When a customer taps 'Order on WhatsApp' on a BEEVO storefront, BEEVO builds a readable order summary — product, variant, quantity, name and address — and opens WhatsApp with that text pre-filled in the chat with the seller's number." },
+      { type: "p", text: "When a customer taps 'Create order request' on a BEEVO storefront, BEEVO saves a readable order summary — product, variant, quantity, name and address — and then offers 'Open WhatsApp' with that text pre-filled in the chat with the seller's number." },
       { type: "p", text: "The customer still presses send. BEEVO does not claim that opening WhatsApp means a message was delivered or read. The seller confirms the order in the conversation, exactly as they would today." },
       { type: "p", text: "What BEEVO adds is structure: the same order summary is saved to the seller's order list, so nothing depends on scrolling through chat history to find what was ordered." },
       { type: "h2", text: "Why honesty matters here" },
