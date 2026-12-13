@@ -5,7 +5,7 @@ import { BrandMark, IconArrowUpRight, IconPhone } from "@/components/Icons";
 const COLS: [string, [string, string][]][] = [
   ["Product", [["Features", "/features/"], ["Pricing", "/pricing/"], ["How it works", "/how-it-works/"], ["FAQ", "/faq/"]]],
   ["Company", [["About", "/about/"], ["Contact", "/contact/"], ["Blog", "/blog/"]]],
-  ["Use cases", [["Instagram sellers", "/for-instagram-sellers/"], ["Small business", "/for-small-business/"], ["Clothes", "/sell-clothes-online/"], ["Jewellery", "/sell-jewellery-online/"], ["Digital products", "/sell-digital-products-online/"]]],
+  ["Use cases", [["All use cases", "/use-cases/"], ["Instagram sellers", "/use-cases/instagram-sellers/"], ["Small business", "/use-cases/small-business/"], ["Clothes", "/use-cases/clothes/"], ["Jewellery", "/use-cases/jewellery/"], ["Digital products", "/use-cases/digital-products/"]]],
   ["Account", [["Login", "/login/"], ["Create your store", "/signup/"], ["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Refund policy", "/refund-policy/"], ["Acceptable use", "/acceptable-use/"]]],
 ];
 

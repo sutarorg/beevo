@@ -21,6 +21,12 @@ Date: 2026-12-13 · Branch: `arena/cc6ece87-beevo`
 - No Razorpay/Resend integration yet.
 - Legal pages are Phase 1 drafts needing authorised review before production.
 
+### Content expansion (user request)
+- New `/use-cases/` hub + 5 sub-pages (instagram-sellers, small-business, clothes, jewellery, digital-products) via shared `UseCase` component. Old `/for-*` + `/sell-*` routes 308-redirect to them; `/online-store-builder` → `/features/`, `/whatsapp-store-builder` → `/how-it-works/`.
+- Enriched unique `/features/` (6 detailed feature blocks + honest V1 limits), `/how-it-works/` (4 detailed steps + post-order flow), `/about/`, `/contact/`, and full legal pages (privacy/terms/refund/acceptable-use).
+- Blog now has **10 long-form SEO articles** (`lib/articles.ts`): the 8 requested (Tradly vs BEEVO, Dukaan vs BEEVO, Shopify vs BEEVO, Best Tradly Alternatives, Best Store Builders for WhatsApp Sellers, Instamojo vs BEEVO, BEEVO vs WATI, How to Create an Online Store + WhatsApp Orders) + 2 originals. Each has keywords, comparison tables, FAQ, and Article+FAQPage JSON-LD. Competitor content is directional with verify-on-official-site disclaimers — no fabricated competitor pricing/stats.
+- 4 new AI images (compare-phones, sellers-market, store-setup, alternatives). 34 routes build; 33/33 HTTP checks pass incl. redirects + JSON-LD.
+
 ### Phase 2 must implement
 1. Provision Supabase project; apply + review `001_initial_schema.sql`; write RLS policies.
 2. Supabase Auth signup/login wired to `/signup/` + `/login/`; profile + one store + storefront_settings provisioning.

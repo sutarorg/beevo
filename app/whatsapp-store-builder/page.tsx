@@ -1,6 +1,0 @@
-import type { Metadata } from "next";
-import Landing from "@/components/Landing";
-export const metadata: Metadata = { title: "WhatsApp Store Builder", description: "Turn WhatsApp chats into structured orders with a BEEVO storefront." };
-export default function Page() {
-  return <Landing eyebrow="WhatsApp store builder" h1={<>Your customers are already on WhatsApp. <span className="lime">Give them a store.</span></>} lead="Browse the catalogue on the web, then confirm the order in WhatsApp with a pre-filled summary. No app download for your customers." img="/images/blog-whatsapp.jpg" alt="Seller checking WhatsApp orders on a phone" paras={["A WhatsApp store builder does not replace the conversation — it structures it. The customer browses products with photos and prices, chooses options, and the order summary is built automatically.", "When they tap order, WhatsApp opens with the summary pre-filled. They review and press send. BEEVO never claims that opening WhatsApp means a message was delivered or read."]} checks={["Pre-filled order summary", "Seller's WhatsApp number on every order", "Order saved to seller's order list", "Works in any mobile browser"]} limits="BEEVO does not send the message automatically and does not process customer payments in V1." />;
-}

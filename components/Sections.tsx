@@ -1,7 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { PLANS, FEATURES_ALL_PAID } from "@/lib/site";
-import { BLOG_POSTS, TESTIMONIALS_PREVIEW, FAQS } from "@/lib/content";
+import { TESTIMONIALS_PREVIEW, FAQS } from "@/lib/content";
+import { ARTICLES } from "@/lib/articles";
 import {
   IconStore, IconPackage, IconLink, IconMessage, IconBag, IconChart, IconCheck,
   IconArrowRight, IconArrowUpRight, IconCamera, IconLayers, IconShield, IconZap,
@@ -243,7 +244,7 @@ export function Articles() {
       <div className="wrap">
         <div className="center"><span className="eyebrow"><IconFile /> Resources</span><h2 className="h-lg" style={{ marginTop: 14 }}>Stay ahead with our latest articles</h2></div>
         <div className="articles">
-          {BLOG_POSTS.map((p) => (
+          {ARTICLES.slice(0, 2).map((p) => (
             <article className="card article" key={p.slug}>
               <div className="article-img">
                 <Image src={p.image} alt={p.imageAlt} width={640} height={360} />

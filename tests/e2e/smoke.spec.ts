@@ -1,9 +1,8 @@
 import { test, expect } from "@playwright/test";
 
 const ROUTES = [
-  "/", "/online-store-builder/", "/whatsapp-store-builder/", "/for-instagram-sellers/",
-  "/for-small-business/", "/sell-clothes-online/", "/sell-jewellery-online/",
-  "/sell-digital-products-online/", "/features/", "/pricing/", "/how-it-works/",
+  "/", "/use-cases/", "/use-cases/instagram-sellers/", "/use-cases/small-business/",
+  "/use-cases/clothes/", "/use-cases/jewellery/", "/use-cases/digital-products/", "/features/", "/pricing/", "/how-it-works/",
   "/faq/", "/about/", "/contact/", "/blog/", "/privacy/", "/terms/",
   "/refund-policy/", "/acceptable-use/", "/signup/", "/login/",
 ];
@@ -25,8 +24,8 @@ test("pricing page shows the three exact prices", async ({ page }) => {
 });
 
 test("blog article route renders", async ({ page }) => {
-  await page.goto("/blog/whatsapp-order-handoff-explained/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("WhatsApp order handoff");
+  await page.goto("/blog/how-to-create-online-store-whatsapp-orders/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Online Store");
 });
 
 test("testimonials are labelled preview only", async ({ page }) => {
