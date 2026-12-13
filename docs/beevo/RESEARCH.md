@@ -26,5 +26,5 @@
 ## What remains unverified
 
 - Supabase project provisioning, migration execution, Auth email delivery, Storage and live RLS are not available in this sandbox. The Supabase connector is off; turn it on before using a connected Supabase project.
-- Razorpay/Resend official integration research belongs to Phases 3/5 and must be refreshed against current official documentation before implementation.
+- Razorpay/Resend official integration research belongs to later subscription/email phases and must be refreshed against current official documentation before implementation; Phase 3 does not activate payment.
 - The legal pages remain drafts pending authorised review.

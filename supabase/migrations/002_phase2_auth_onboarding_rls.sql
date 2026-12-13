@@ -68,10 +68,10 @@ create table if not exists public.onboarding_drafts (
   whatsapp_number text,
   business_contact_email text,
   business_contact_phone text,
-  product_type text check (product_type is null or product_type in ('physical','digital')),
+  product_type text check (product_type is null or product_type in ('physical','digital','hybrid')),
   product_name text,
   product_description text,
-  product_price_paise int check (product_price_paise is null or product_price_paise >= 0),
+  product_price_paise int check (product_price_paise is null or product_price_paise between 0 and 2000000000),
   selected_plan_id text references public.subscription_plans(id),
   current_step smallint not null default 1 check (current_step between 1 and 5),
   created_at timestamptz not null default now(),
@@ -333,10 +333,10 @@ begin
       first_product_description := nullif(trim(p_first_product ->> 'description'), '');
       first_product_type := coalesce(p_first_product ->> 'product_type', 'physical');
       first_product_price_paise := (p_first_product ->> 'price_paise')::int;
-      if first_product_type not in ('physical', 'digital') then
+      if first_product_type not in ('physical', 'digital', 'hybrid') then
         raise exception using errcode = '22023', message = 'Invalid product type';
       end if;
-      if first_product_price_paise is null or first_product_price_paise < 0 then
+      if first_product_price_paise is null or first_product_price_paise < 0 or first_product_price_paise > 2000000000 then
         raise exception using errcode = '22023', message = 'Invalid product price';
       end if;
 

@@ -6,8 +6,8 @@
 Browser (Next.js App Router, React 19)
   ├─ Marketing site ── /, /pricing/, /blog/ …
   ├─ Auth ── /signup/, /login/, /auth/callback/, /reset-password/
-  ├─ Seller workspace ── /onboarding/, /dashboard/, /dashboard/account/
-  └─ Public storefront ── /store/{slug}/ (published rows only)
+  ├─ Seller workspace ── /onboarding/, /dashboard/, /dashboard/account/, /dashboard/products/, /dashboard/categories/
+  └─ Public storefront ── /store/{slug}/ (eligible published rows only)
         │
         │ cookie session via @supabase/ssr
         ▼
@@ -31,7 +31,7 @@ Later server-only integrations:
 3. Supabase sends its verification email to `/auth/callback/?next=/onboarding/`. The callback exchanges the PKCE code with `exchangeCodeForSession`; the server client writes the session cookies.
 4. `proxy.ts` runs on navigation and refreshes the cookie session. It uses `getClaims()` for the redirect decision, but protected pages and API routes call `auth.getUser()` before authorization/data access. No route trusts a client user ID or role.
 5. Onboarding writes each step to the private `onboarding_drafts` row. A final request sends validated data to `create_store_for_current_user()`; the function derives `auth.uid()`, validates the slug/plan, inserts the store, owner membership, settings and optional first product in one transaction.
-6. New stores are `unpublished`; no subscription is activated in Phase 2. Public `/store/{slug}/` can only read rows satisfying `lifecycle_status = 'published' AND is_published = true`.
+6. New stores are `unpublished`; no subscription is activated in onboarding. Public `/store/{slug}/` can only read rows satisfying the published lifecycle flag plus the active subscription eligibility enforced by `is_public_store()`.
 
 ## SSR session conventions
 
@@ -57,7 +57,7 @@ Later server-only integrations:
 | `unpublished` | Setup complete but not public | default after onboarding | No |
 | `published` | Public and eligible | requires current verified subscription | Yes, when order phase is enabled |
 | `paused` | Owner temporarily paused | owner can pause; publish requires subscription | No |
-| `subscription_expired` | Period ended | Phase 3 expiry job/state machine | No |
+| `subscription_expired` | Period ended | later subscription expiry job/state machine | No |
 | `suspended` | Support/compliance hold | support review only | No |
 
 `transition_store_lifecycle()` rejects publication without an active subscription whose `current_period_end` is in the future. Expiry never deletes seller data.
@@ -70,7 +70,7 @@ Integer paise everywhere (`price_paise`, `amount_paise`, `total_paise`). Formatt
 
 1. Foundation + marketing site — complete.
 2. Auth + seller profile + resumable onboarding + one-store ownership + RLS — implemented in this branch; live project verification pending.
-3. Razorpay subscriptions and verified payment activation — next; see `MEMORY.md` exact dependencies.
-4. Catalogue/order dashboard, public catalogue and WhatsApp order handoff.
-5. Resend email outbox, contact integration and analytics.
-6. Hardening, visual regression, operations and launch.
+3. Product management — implemented in this branch; live Supabase migration/RLS/Storage verification is pending.
+4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots and WhatsApp handoff — exact requirements are recorded below and in `MEMORY.md`.
+5. Razorpay subscriptions and verified payment activation — keep this separate from seller-customer orders; the fixed BEEVO plans remain ₹299 / ₹799 / ₹2,499.
+6. Resend email outbox, contact integration, analytics, hardening and launch.

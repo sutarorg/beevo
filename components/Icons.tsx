@@ -16,6 +16,10 @@ export const IconBag = (p: P) => (<svg {...base(p)}><path d="M6 2 3 6v14a2 2 0 0
 export const IconChart = (p: P) => (<svg {...base(p)}><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-8"/></svg>);
 export const IconCheck = (p: P) => (<svg {...base(p)}><path d="M20 6 9 17l-5-5"/></svg>);
 export const IconArrowRight = (p: P) => (<svg {...base(p)}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>);
+export const IconArrowLeft = (p: P) => (<svg {...base(p)}><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>);
+export const IconPlus = (p: P) => (<svg {...base(p)}><path d="M12 5v14"/><path d="M5 12h14"/></svg>);
+export const IconTrash = (p: P) => (<svg {...base(p)}><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 15H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>);
+export const IconImage = (p: P) => (<svg {...base(p)}><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>);
 export const IconArrowUpRight = (p: P) => (<svg {...base(p)}><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>);
 export const IconMenu = (p: P) => (<svg {...base(p)}><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>);
 export const IconX = (p: P) => (<svg {...base(p)}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
@@ -23,6 +27,9 @@ export const IconCamera = (p: P) => (<svg {...base(p)}><path d="M14.5 4h-5L7 7H4
 export const IconLayers = (p: P) => (<svg {...base(p)}><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>);
 export const IconShield = (p: P) => (<svg {...base(p)}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>);
 export const IconZap = (p: P) => (<svg {...base(p)}><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>);
+export const IconSearch = (p: P) => (<svg {...base(p)}><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>);
+export const IconTag = (p: P) => (<svg {...base(p)}><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>);
+export const IconArchive = (p: P) => (<svg {...base(p)}><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>);
 export const IconUsers = (p: P) => (<svg {...base(p)}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>);
 export const IconFile = (p: P) => (<svg {...base(p)}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>);
 export const IconShare = (p: P) => (<svg {...base(p)}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>);

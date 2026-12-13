@@ -36,3 +36,13 @@ Typography: **Plus Jakarta Sans** (self-hosted via `@fontsource/plus-jakarta-san
 
 ## Accessibility
 Skip link, focus-visible lime outline, semantic landmarks, alt text on all images, `prefers-reduced-motion` support, contrast: white on #0B3D2E (AAA), #06231A on #B8F135 (AAA).
+
+## Phase 3 seller workspace
+
+Product and category pages preserve the same Plus Jakarta Sans, forest/lime tokens, rounded cards and pill buttons. `ProductManager`, `ProductEditor`, `ProductDetailManager` and `CategoriesManager` use inline SVG icons from `components/Icons.tsx`; no emoji or generated decorative imagery is introduced.
+
+- `/dashboard/products/` uses a responsive product-card grid, search field and publication filters.
+- Product detail uses stacked cards for core details, integer-paise pricing/availability, private image controls, private digital assets, relational seller-defined options, variant/inventory table, informational attributes and customer input fields.
+- `/dashboard/categories/` uses a two-column desktop layout that stacks on mobile, with accessible labels, status badges, inline edit, archive/restore and keyboard-visible reorder controls.
+- Product/media tables scroll rather than overflow on narrow screens; all mutations expose disabled/loading and status/error states. Image alt text comes from sanitized seller metadata and signed URLs are seller-only.
+- Public `/store/{slug}/` uses the default storefront theme and shows only eligible persisted products. It provides a truthful WhatsApp enquiry handoff; it does not promise automatic digital delivery.

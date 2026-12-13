@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { detectDigitalAsset } from "@/lib/digital-media";
+import { detectImage } from "@/lib/media";
+import { MAX_PRODUCT_PRICE_PAISE, MAX_VARIANTS } from "@/lib/products";
+import { validateMaxVariants, validateOptions, validatePricePaise, validateProductSlug, validateStock } from "@/lib/product-validation";
+import { InputError } from "@/lib/validation";
+
+describe("Phase 3 product validation", () => {
+  it("accepts the three product types at the API boundary through option-independent validation", () => {
+    expect(validateOptions([])).toEqual([]);
+    expect(validateProductSlug("hand-made-soap")).toBe("hand-made-soap");
+  });
+  it("rejects invalid slugs, prices and stock", () => {
+    expect(() => validateProductSlug("Bad Slug")).toThrow(InputError);
+    expect(() => validatePricePaise(MAX_PRODUCT_PRICE_PAISE + 1)).toThrow(InputError);
+    expect(() => validateStock(-1)).toThrow(InputError);
+    expect(() => validateStock(1_000_000_001)).toThrow(InputError);
+    expect(() => validateStock(1.5)).toThrow(InputError);
+  });
+  it("rejects duplicate option names/values and bounds Cartesian combinations", () => {
+    expect(() => validateOptions([{ name: "Finish", values: ["Matte", "matte"] }])).toThrow(/unique/i);
+    expect(() => validateOptions([{ name: "Finish", values: ["Matte"] }, { name: "finish", values: ["Glossy"] }])).toThrow(/unique/i);
+    expect(() => validateMaxVariants([{ name: "A", values: Array.from({ length: MAX_VARIANTS + 1 }, (_, index) => String(index)) }])).toThrow(/variants/i);
+  });
+});
+
+describe("Phase 3 media sniffing", () => {
+  it("accepts image signatures instead of trusting a MIME declaration", () => {
+    const png = Buffer.alloc(24); Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(png); png.writeUInt32BE(1200, 16); png.writeUInt32BE(800, 20);
+    expect(detectImage(png, png.length)).toMatchObject({ mimeType: "image/png", width: 1200, height: 800 });
+    expect(() => detectImage(Buffer.from("not an image"), 12)).toThrow(/valid/i);
+  });
+  it("accepts signed digital formats and rejects extension-only binaries", () => {
+    expect(detectDigitalAsset(Buffer.from("%PDF-1.7\n"), 9, "anything.exe")).toMatchObject({ mimeType: "application/pdf" });
+    expect(detectDigitalAsset(Buffer.from("hello, beevo\n"), 13, "payload.bin")).toMatchObject({ mimeType: "text/plain" });
+    expect(() => detectDigitalAsset(Buffer.from([0, 1, 2, 3]), 4, "file.pdf")).toThrow(/supported/i);
+  });
+});

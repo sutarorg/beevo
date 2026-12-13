@@ -84,11 +84,11 @@ export function rupeesToPaise(value: unknown) {
   if (!/^\d{1,8}(?:\.\d{1,2})?$/.test(raw)) throw new InputError("Enter a valid product price", "productPrice");
   const [rupees, decimals = ""] = raw.split(".");
   const paise = Number(rupees) * 100 + Number((decimals + "00").slice(0, 2));
-  if (!Number.isSafeInteger(paise) || paise < 0) throw new InputError("Enter a valid product price", "productPrice");
+  if (!Number.isSafeInteger(paise) || paise < 0 || paise > 2_000_000_000) throw new InputError("Enter a valid product price", "productPrice");
   return paise;
 }
 
-export type FirstProduct = { product_type: "physical" | "digital"; name: string; description: string; price_paise: number };
+export type FirstProduct = { product_type: "physical" | "digital" | "hybrid"; name: string; description: string; price_paise: number };
 
 export function validateFirstProduct(input: unknown, optional = true): FirstProduct | null {
   if (input === undefined || input === null || input === "") {
@@ -99,7 +99,7 @@ export function validateFirstProduct(input: unknown, optional = true): FirstProd
   const data = input as Record<string, unknown>;
   const name = cleanText(data.name, "Product name", 2, 120);
   const description = cleanText(data.description, "Product description", 0, 1000, false);
-  const productType = data.product_type === "digital" ? "digital" : data.product_type === "physical" ? "physical" : null;
+  const productType = data.product_type === "digital" ? "digital" : data.product_type === "hybrid" ? "hybrid" : data.product_type === "physical" ? "physical" : null;
   if (!productType) throw new InputError("Choose a product type", "productType");
   return { product_type: productType, name, description, price_paise: rupeesToPaise(data.price) };
 }
