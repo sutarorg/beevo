@@ -1,18 +1,30 @@
 # BEEVO — Research
 
-## Stack decisions (researched against official docs, Dec 2025)
-- **Next.js 16.5 + React 19 + TypeScript** (App Router). Latest stable on npm at research time (`next@16.5.1`, `react@19.3.1`). App Router for static marketing pages + future server components; `metadata` API for SEO; `sitemap.ts`/`robots.ts` conventions.
-- **Supabase** (`@supabase/ssr` + `@supabase/supabase-js@2.120`): Postgres, Auth, Storage, RLS. Browser client uses anon key only; service-role key is server-only (`lib/supabase/server.ts` guards against browser use). RLS is the primary tenant-isolation mechanism — every merchant table carries `store_id` and policies check `store_members`.
-- **Razorpay**: subscriptions only. Orders are created server-side, payment signature verified server-side, webhooks verified with `RAZORPAY_WEBHOOK_SECRET` and deduplicated via `payment_webhook_events.event_id`. Amounts in integer paise.
-- **Resend**: transactional email via `email_outbox` (Phase 5). Contact recipient: `tejassutar.business@gmail.com`.
-- **Testing**: Vitest (unit, jsdom) + Playwright (e2e, chromium + Pixel 7). `npm test`, `npm run test:e2e`.
-- **Hosting**: Vercel (see DEPLOYMENT.md).
+## Stack decisions
 
-## Product research
-- Reference image reverse-engineered section-by-section in DESIGN_SPEC.md. The reference is a video-call SaaS; BEEVO reuses its visual system (deep green, lime, pill labels, rounded cards, alternating dark/light) with original content and imagery.
-- WhatsApp handoff honesty rule: opening WhatsApp with a pre-filled message ≠ delivered/read. All copy, FAQ and checkout text follow this rule.
-- No marketplace, no customer payments in V1, exactly one default storefront theme, no free plan/trial, manual renewal — all fixed business rules are encoded in `lib/site.ts` and tested in `tests/unit/format.test.ts`.
+- **Next.js 16.5 + React 19 + TypeScript** (App Router). Server Components are default; client components are limited to interactive forms/menu.
+- **Supabase:** `@supabase/ssr@0.12.7` and `@supabase/supabase-js@2.120.0`. The current official `@supabase/ssr` README was checked from the package/npm registry and Supabase's official GitHub repository on 2026-12-13. It confirms `createBrowserClient`/`createServerClient`, cookie storage for SSR, the `getAll`/`setAll` adapter, and the current guidance to choose deliberately between `getSession()`, `getUser()` and `getClaims()`.
+- **SSR decision:** BEEVO's Next 16 `proxy.ts` calls `auth.getClaims()` to refresh/check the cookie session before navigation. Protected pages and API routes call `auth.getUser()` for a server-validated identity before authorization or data queries. No authorization path trusts `getSession()` or client claims alone.
+- **Next 16 convention:** the Next build warning on the older `middleware.ts` convention was removed by using `proxy.ts`, the current Next 16 convention. The proxy is only a session/navigation boundary; RLS remains the tenant-isolation authority.
+- **Postgres/RLS:** every merchant row is scoped to `store_id`; `store_members` and fixed-search-path security-definer helpers enforce membership. Public reads require an explicitly published store.
+- **Testing:** Vitest for pure validation/constants; Playwright for route/auth integration. Browser and live Supabase checks require CI/non-production credentials and are not claimed from this sandbox.
 
-## What was NOT researched/verified
-- Live reference website responsive behaviour could not be inspected from the sandbox (outbound hosts restricted). Responsive behaviour is instead specified from the mobile-width capture and verified with Playwright at desktop + Pixel 7 widths.
-- Supabase project, Razorpay keys and Resend keys do not exist yet — Phase 2/3/5 must provision them.
+## Auth research conclusions applied
+
+1. Email confirmation means a signup request may create `auth.users` without a browser session. A database `after insert` trigger creates the profile safely; onboarding/store creation waits for an authenticated session.
+2. Supabase Auth redirect URLs must include the exact `/auth/callback/` URL. The callback exchanges the PKCE code server-side and allows only internal `next` paths.
+3. SSR refresh cookies need to be written from the proxy/route response. A no-op server `setAll` adapter is insufficient; BEEVO implements `getAll` and `setAll` and catches the immutable-cookie case in Server Components.
+4. `auth.getUser()` performs the authoritative current-user lookup for protected data access. `getClaims()` is useful for the proxy refresh/check path.
+5. A Supabase service-role client bypasses RLS and is therefore not used for normal seller data; only explicit server jobs may use it later.
+
+## Product research carried forward
+
+- Reference image reverse-engineered section-by-section in `DESIGN_SPEC.md`. BEEVO reuses principles (forest green, lime, pill labels, rounded cards, alternating dark/light) with original content/assets.
+- WhatsApp handoff honesty: opening WhatsApp with a pre-filled message is not delivered/read; the customer presses send.
+- No marketplace, no customer payments in V1, exactly one default storefront theme, no free plan/trial, manual renewal.
+
+## What remains unverified
+
+- Supabase project provisioning, migration execution, Auth email delivery, Storage and live RLS are not available in this sandbox. The Supabase connector is off; turn it on before using a connected Supabase project.
+- Razorpay/Resend official integration research belongs to Phases 3/5 and must be refreshed against current official documentation before implementation.
+- The legal pages remain drafts pending authorised review.

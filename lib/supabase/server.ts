@@ -1,28 +1,50 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { getSupabasePublicConfig, requireSupabasePublicConfig } from "@/lib/supabase/config";
 
-/** Server Supabase client (user session, RLS enforced). Phase 2. */
+/** Server client with the caller's cookie session and normal RLS enforcement. */
 export async function createClient() {
+  const { url, key } = requireSupabasePublicConfig();
   const cookieStore = await cookies();
-  return createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() { return cookieStore.getAll(); },
-        setAll() {},
+
+  return createServerClient(url, key, {
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
       },
-    }
-  );
+      setAll(cookiesToSet) {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+        } catch {
+          // Server Components cannot mutate cookies. Middleware and route
+          // handlers perform the refresh write; reads remain safe here.
+        }
+      },
+    },
+  });
 }
 
-/** Service-role client — SERVER ONLY. Never import into client components. Phase 2+. */
+/**
+ * Service-role client. SERVER ONLY. It is deliberately not used for normal
+ * seller reads: those must go through the cookie client and RLS.
+ */
 export function createAdminClient() {
   if (typeof window !== "undefined") throw new Error("Service-role client must never run in the browser");
-  const { createClient: createSupabase } = require("@supabase/supabase-js");
-  return createSupabase(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
-  );
+  const { url } = getSupabasePublicConfig();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error("Supabase service-role configuration is missing");
+  return createSupabaseClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Never use getSession() as an authorization check. getUser() validates with Supabase Auth. */
+export async function getCurrentUser() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getUser();
+  return { user: data.user, error, supabase };
+}
+
+export async function getCurrentUserId() {
+  const { user } = await getCurrentUser();
+  return user?.id ?? null;
 }

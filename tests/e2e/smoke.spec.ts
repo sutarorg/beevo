@@ -4,15 +4,18 @@ const ROUTES = [
   "/", "/use-cases/", "/use-cases/instagram-sellers/", "/use-cases/small-business/",
   "/use-cases/clothes/", "/use-cases/jewellery/", "/use-cases/digital-products/", "/features/", "/pricing/", "/how-it-works/",
   "/faq/", "/about/", "/contact/", "/blog/", "/privacy/", "/terms/",
-  "/refund-policy/", "/acceptable-use/", "/signup/", "/login/",
+  "/refund-policy/", "/acceptable-use/", "/signup/", "/login/", "/forgot-password/",
+  "/reset-password/", "/verify-email/",
 ];
 
 for (const route of ROUTES) {
-  test(`route ${route} renders with header, footer and CTA`, async ({ page }) => {
+  test(`route ${route} renders with header and footer`, async ({ page }) => {
     await page.goto(route);
     await expect(page.locator("header")).toBeVisible();
     await expect(page.locator("footer")).toBeVisible();
-    await expect(page.getByRole("link", { name: /create your store/i }).first()).toBeVisible();
+    if (!["/forgot-password/", "/reset-password/", "/verify-email/"].includes(route)) {
+      await expect(page.getByRole("link", { name: /create your store/i }).first()).toBeVisible();
+    }
   });
 }
 

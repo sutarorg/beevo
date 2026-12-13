@@ -1,35 +1,74 @@
 # BEEVO — Memory
 
-## Phase 1 of 6 — COMPLETE (marketing foundation)
-Date: 2026-12-13 · Branch: `arena/cc6ece87-beevo`
+## Current phase
 
-### What works
-- Next.js 16.5 + React 19 + TypeScript App Router site, production build passing.
-- All 21 routes: `/`, 7 landing pages (online-store-builder, whatsapp-store-builder, for-instagram-sellers, for-small-business, sell-clothes-online, sell-jewellery-online, sell-digital-products-online), /features/, /pricing/, /how-it-works/, /faq/, /about/, /contact/, /blog/, /blog/[slug] (2 preview articles), /privacy/, /terms/, /refund-policy/, /acceptable-use/, /signup/, /login/, plus sitemap/robots/404.
-- Design system in `app/globals.css` (deep green #0B3D2E, lime #B8F135) reverse-engineered from the reference image; section sequence matches (hero → intro → steps → features → dark stories → testimonials → articles → CTA → footer).
-- 8 original AI-generated images in `public/images/` (see ASSET_MANIFEST.md). Hero product visual is a real HTML phone mockup.
-- Pricing shows exact ₹299 / ₹799 / ₹2,499; plans in integer paise in `lib/site.ts`, unit-tested.
-- Testimonials + blog are `previewOnly` — no fake customers, stats, or review schema.
-- Docs: RESEARCH, ARCHITECTURE, DATABASE_SCHEMA, API_CONTRACTS, SECURITY, QA_MATRIX, DESIGN_SPEC, ASSET_MANIFEST + DEPLOYMENT.md + `.env.example` + initial SQL migration.
-- Tests: Vitest unit (7 passing). Playwright e2e written for all routes but could not run in sandbox (browser CDN blocked, no system browser) — verified instead via HTTP checks against `next start`: 26/26 routes correct incl. pricing, preview flags, sitemap/robots/404. Run `npm run test:e2e` in CI.
-- Fixed a trailing-slash redirect loop on /signup/ + /login/ (now `trailingSlash: true`).
-- **Design accuracy pass (user feedback):** switched to Plus Jakarta Sans (self-hosted), removed ALL emojis (verified by grep) in favour of an inline SVG icon set (`components/Icons.tsx`), and rebuilt sections to match reference geometry: hero collage with overlapping cards + store-link card, intro collage with 2 circular badges, steps with dashed connector, feature cards with numbers + dark highlighted card, dark stories as browser-chrome HTML product mocks, testimonial icon ring + avatar stack, article date-style badges, footer NEED SUPPORT + circular arrow. Re-verified 20/20 routes + 7/7 unit tests.
+**Phase 2 of 6 — AUTHENTICATION, ACCOUNT MANAGEMENT, SELLER ONBOARDING AND STORE OWNERSHIP**
 
-### What remains (honest)
-- Signup/login/contact forms validate in the browser only — no backend, no email sending yet.
-- No Supabase project provisioned; migration is design-only until Phase 2.
-- No Razorpay/Resend integration yet.
-- Legal pages are Phase 1 drafts needing authorised review before production.
+Branch: `arena/35d7d60c-beevo` · base: `b855286adeb493705e3aec6b489ac1c12324f8ae` from `main` · status: active
 
-### Content expansion (user request)
-- New `/use-cases/` hub + 5 sub-pages (instagram-sellers, small-business, clothes, jewellery, digital-products) via shared `UseCase` component. Old `/for-*` + `/sell-*` routes 308-redirect to them; `/online-store-builder` → `/features/`, `/whatsapp-store-builder` → `/how-it-works/`.
-- Enriched unique `/features/` (6 detailed feature blocks + honest V1 limits), `/how-it-works/` (4 detailed steps + post-order flow), `/about/`, `/contact/`, and full legal pages (privacy/terms/refund/acceptable-use).
-- Blog now has **10 long-form SEO articles** (`lib/articles.ts`): the 8 requested (Tradly vs BEEVO, Dukaan vs BEEVO, Shopify vs BEEVO, Best Tradly Alternatives, Best Store Builders for WhatsApp Sellers, Instamojo vs BEEVO, BEEVO vs WATI, How to Create an Online Store + WhatsApp Orders) + 2 originals. Each has keywords, comparison tables, FAQ, and Article+FAQPage JSON-LD. Competitor content is directional with verify-on-official-site disclaimers — no fabricated competitor pricing/stats.
-- 4 new AI images (compare-phones, sellers-market, store-setup, alternatives). 34 routes build; 33/33 HTTP checks pass incl. redirects + JSON-LD.
+## Phase 1 — complete
 
-### Phase 2 must implement
-1. Provision Supabase project; apply + review `001_initial_schema.sql`; write RLS policies.
-2. Supabase Auth signup/login wired to `/signup/` + `/login/`; profile + one store + storefront_settings provisioning.
-3. Dashboard: categories, products, images (Storage), options/variants.
-4. Public storefront `/s/[slug]` using the single default theme; publish/unpublish.
-5. Replace preview testimonials/blog with real, approved content before production.
+- Next.js 16.5 + React 19 + TypeScript App Router marketing site and design system.
+- Plus Jakarta Sans self-hosted, deep forest-green + lime palette, inline SVG icons, zero emojis, responsive reference-faithful geometry.
+- Marketing/use-case/legal/blog routes, 10 long-form SEO articles, 12 original AI images, sitemap/robots/404.
+- Fixed business rules: ₹299 / ₹799 / ₹2,499 in integer paise, no free plan/trial, same features on paid terms, manual renewal, one default storefront theme, Razorpay subscriptions only, honest WhatsApp handoff.
+- Phase 1 commits were merged to `main` in PR #1 at merge commit `b855286`.
+
+## Phase 2 — implemented in this branch
+
+### Authentication and session handling
+
+- Updated `@supabase/ssr` to current npm release `0.12.7` while retaining `@supabase/supabase-js` 2.120.
+- `lib/supabase/client.ts` creates the browser client with the public publishable key (legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` fallback).
+- `lib/supabase/server.ts` creates a cookie-backed server client with working `getAll`/`setAll`; `getCurrentUser()` uses `auth.getUser()` rather than trusting `getSession()` for authorization.
+- `proxy.ts` is the Next 16 proxy convention. It refreshes cookie sessions with `auth.getClaims()` and redirects anonymous users away from `/onboarding/` and `/dashboard/`; pages/API routes still call `getUser()` and RLS.
+- Routes: `/signup/`, `/login/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/callback/`, `/api/auth/*`, `/api/me`, `/api/profile`.
+- Signup validates server-side, normalizes Indian WhatsApp numbers, passes only required profile metadata to Auth, handles duplicate-email responses, and sends a verification redirect.
+- Auth callback exchanges the PKCE code for a session. Password recovery uses a non-enumerating response, callback exchange and a session-gated password update. Logout clears the local cookie session.
+- Mutation routes check same-origin requests, validate JSON on the server, return stable `{ error: { code, message, field? } }` errors, and client forms disable duplicate submissions and expose loading/error/success states.
+
+### Profile, onboarding and account management
+
+- `supabase/migrations/002_phase2_auth_onboarding_rls.sql` adds profile timestamps, store business/contact/description/logo/selected-plan fields, explicit `lifecycle_status`, one-store unique constraint, and private `onboarding_drafts`.
+- `auth.users` trigger creates/upserts exactly one profile safely. It does not accept a caller-provided user ID.
+- `/onboarding/` is protected and resumable. `OnboardingForm` saves each step to `onboarding_drafts`; it collects business name/category/contact person, store name/slug/description, WhatsApp/business contact details, optional first product, optional JPG/PNG/WebP logo, and a valid intended plan.
+- `create_store_for_current_user` is a SECURITY DEFINER RPC that derives the owner from `auth.uid()`, enforces one store per account, validates the slug and plan again, creates `stores`, owner `store_members`, `storefront_settings`, and an optional first product/price variant atomically. It never activates a subscription.
+- `/dashboard/` and `/dashboard/account/` are protected. `/api/me` retrieves the current user/profile without returning raw Auth metadata; `/api/profile` updates only the caller's profile. Logo upload is private, type/size checked and scoped to the caller's store in Supabase Storage.
+- Public URL is `/store/{slug}`. Only rows that are both `lifecycle_status = 'published'` and `is_published = true` pass the public RLS policy. Phase 2 leaves a new store `unpublished` because publishing requires a verified active subscription.
+
+### Ownership, slugs and lifecycle
+
+- Slugs are lowercase, 3–60 characters, alphanumeric segments separated by single hyphens; reserved application routes are rejected in both TypeScript and SQL.
+- Server checks availability for UI feedback; the database has a unique lower-case slug index and a one-owner unique constraint. Concurrent creation is handled by the constraint/RPC error path.
+- Lifecycle values: `setup_incomplete`, `unpublished`, `published`, `paused`, `subscription_expired`, `suspended`. `transition_store_lifecycle` is owner-only and exposed through `/api/store/lifecycle`; publishing requires an active subscription with a future period end; suspension can only be cleared by support. Expiry does not delete data and unpublished/expired stores do not pass public storefront RLS.
+- All merchant reads/writes use the cookie client and RLS. Service-role is not used for normal seller operations.
+
+### Database and RLS
+
+- `002_phase2_auth_onboarding_rls.sql` enables policies for profiles, stores, members, settings, onboarding drafts, catalogue tables, customer/order tables, subscriptions, analytics and storage. Public catalogue/store policies require an explicitly published store; payment/webhook/outbox/contact/audit data has no broad public policy.
+- Supabase project provisioning and live RLS execution have **not** been performed in this sandbox. The Supabase connector is off for this conversation; turn it on before using a connected Supabase project.
+
+## Verification in this branch
+
+- `npm run typecheck` — clean.
+- `npm test` — 11/11 unit tests passing (format, content, slug/phone/price validation).
+- `npm run build` — clean; 50 routes including Phase 2 API/protected/storefront/lifecycle routes; Next 16 `proxy.ts` detected.
+- `tests/e2e/auth.spec.ts` — anonymous boundary and configured Supabase login/recovery tests. They require a non-production Supabase environment plus app `NEXT_PUBLIC_SUPABASE_URL`/publishable key and test credentials; they are skipped when those variables are absent.
+- Playwright browser was unavailable in the sandbox during Phase 1; do not claim browser E2E or live RLS has passed until CI/non-production Supabase execution.
+
+## Remaining / honest gaps
+
+- A Supabase project must be provisioned, migrations 001 and 002 applied, Auth email provider/redirect URLs configured, Storage bucket created by migration, and an isolated test account used before claiming live authentication works.
+- Resend verification email delivery depends on Supabase Auth email settings; transactional BEEVO email is Phase 5.
+- Product catalogue CRUD/dashboard, customer order creation, WhatsApp handoff and checkout are not Phase 2 deliverables.
+- Logo upload is implemented after store creation; it uses private Storage and needs a signed-public-asset strategy in the storefront phase.
+- Legal pages remain drafts requiring authorised review.
+
+## Exact Phase 3 dependencies
+
+1. A configured Supabase project with migrations 001+002 applied, RLS verified, `subscription_plans` seeded, Auth redirect URLs set, and a non-production account/test store.
+2. Razorpay account/test mode, subscription/order API credentials, webhook endpoint and signing secret; no seller-order payment credentials should be introduced.
+3. Server-only Razorpay SDK/API integration that reads the authoritative plan amount from `subscription_plans`, never trusts browser price/plan amounts, verifies checkout signatures, and deduplicates webhook event IDs.
+4. Phase 3 must add checkout/payment routes and an idempotent payment state machine that creates/extends `store_subscriptions` only after verified payment, writes `subscription_payments`, and transitions expired subscriptions without deleting stores/products/orders.
+5. The existing `transition_store_lifecycle` function is the publishing gate: Phase 3 may allow an owner to request `published` only when the verified active subscription period is current. Manual renewal remains the V1 rule; no free plan/trial or automatic renewal.
+6. Update the dashboard/onboarding plan CTA to open Razorpay checkout, add server/webhook integration tests with Razorpay test fixtures, and keep Razorpay secrets server-only.
