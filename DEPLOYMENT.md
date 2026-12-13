@@ -15,8 +15,9 @@ The Supabase project must be a non-production project first. The Supabase/Vercel
    - `supabase/migrations/001_initial_schema.sql`
    - `supabase/migrations/002_phase2_auth_onboarding_rls.sql`
    - `supabase/migrations/003_phase3_product_management.sql`
+   - `supabase/migrations/004_phase4_orders_checkout.sql`
 
-   Migration 003 creates private `product-media` and `digital-assets` buckets and replaces the Phase 2 catalogue policies. Parse/apply it only after 001 and 002; live application has not been run in this sandbox.
+   Migration 003 creates private `product-media` and `digital-assets` buckets and replaces the Phase 2 catalogue policies. Migration 004 adds the atomic guest-order/snapshot boundary, token-protected confirmation, seller-only transition/inventory RPCs and analytics abuse controls. Parse/apply them only after 001–003; live application has not been run in this sandbox.
 2. In Vercel, add:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
@@ -44,3 +45,9 @@ The Supabase project must be a non-production project first. The Supabase/Vercel
 - `proxy.ts` is the Next 16 session-refresh convention; do not replace it with a client-only auth check.
 - Static marketing pages are prerendered; auth/dashboard/store pages are dynamic and require Supabase environment variables.
 - Preview deployments: every PR gets a Vercel preview URL for visual QA. Add each preview callback URL in Supabase Auth before testing email links.
+
+## Phase 4 — storefront, guest orders and seller confirmation
+
+Before testing this phase, apply `supabase/migrations/004_phase4_orders_checkout.sql` after 001–003 in the same isolated non-production Supabase project. Verify the token-protected confirmation RPC, anonymous guest order RPC grants, seller-only order read policies, status transition RPCs, immutable order/item/event/inventory history and analytics rate-limit table. Do not enable production ordering until the Phase 4 matrix in `docs/beevo/QA_MATRIX.md` passes with two isolated seller fixtures.
+
+No Razorpay seller checkout is introduced. Razorpay remains reserved for the later BEEVO subscription flow. The customer opens the encoded `wa.me` link and presses Send manually.

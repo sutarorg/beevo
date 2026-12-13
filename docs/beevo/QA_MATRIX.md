@@ -16,8 +16,8 @@
 | Check | Command / asset | Status |
 |---|---|---|
 | TypeScript | `npm run typecheck` | ✅ Clean |
-| Unit tests | `npm test` | ✅ 16 passing; configured live tests skip without fixtures, including slug/phone/paise/product/media validation |
-| Production route build | `npm run build` | ✅ Clean; complete Phase 2/3 auth/API/protected/storefront/product/category route list generated |
+| Unit tests | `npm test` | ✅ 22 passing; configured live tests skip without fixtures, including slug/phone/paise/product/media, storefront price and Phase 4 checkout/WhatsApp validation |
+| Production route build | `npm run build` | ✅ Clean; complete Phase 2–4 auth/API/protected/storefront/product/category/cart/checkout/order route list generated |
 | Next 16 SSR convention | `proxy.ts` + `@supabase/ssr@0.12.7` | ✅ Build detects Proxy; cookie `getAll`/`setAll` implemented |
 | Auth forms | `components/AuthForm.tsx`, `VerificationPanel.tsx` | ✅ Server POST, disabled duplicate submit, loading/error/success/keyboard states |
 | Onboarding forms | `components/OnboardingForm.tsx` | ✅ Five steps, draft save/resume, slug check, optional hybrid/physical/digital product/logo, valid plan selection |
@@ -79,3 +79,35 @@ The Playwright auth/product specs are intentionally skipped when account variabl
 - Auth/onboarding/product/category inputs have labels, focus outlines, live error/status regions, keyboard-submit forms and disabled loading states.
 - Product/media tables scroll on narrow screens; private image alt text uses sanitized seller metadata and signed URLs.
 - Responsive browser/accessibility review remains pending because no Playwright browser is installed in this sandbox.
+
+## Phase 4 local/code checks
+
+| Check | Command / asset | Status |
+|---|---|---|
+| Phase 4 unit validation | `tests/unit/phase4-order.test.ts` | ✅ Passing: checkout IDs/quantities, guest phone/address/key validation and truthful encoded WhatsApp handoff |
+| TypeScript | `npm run typecheck` | ✅ Clean after storefront/order implementation |
+| Production build | `npm run build` | ✅ Clean; includes public storefront, cart, checkout, safe confirmation, seller orders and analytics routes |
+| Migration source parse | `pglast` against 001–004 | ✅ Parsed locally; no database application result claimed |
+| Diff whitespace | `git diff --check` | ✅ Clean after the current implementation pass |
+| Browser storefront/order flow | `npm run test:e2e` | ⚠ Playwright Chromium is unavailable in this sandbox; route spec is provided for CI/non-production fixtures |
+
+## Phase 4 live Supabase acceptance (required)
+
+The Supabase connector is off and no production resource may be used. Apply migration 004 only to an isolated non-production project, then run the following with two seller accounts and dedicated public fixtures:
+
+| Scenario | Required verification |
+|---|---|
+| Lifecycle gates | Published + active subscription can browse/order; setup-incomplete, unpublished, paused, expired and suspended stores cannot accept orders; not-found stays generic and suspension details are not exposed |
+| Public privacy | Anonymous reads include only eligible public store/contact/catalogue/category/attribute/option/input data; no owner profile, internal notes, customer, order, payment, subscription, private media or digital asset result |
+| Product and variant validation | Cross-tenant product/variant IDs, archived/unavailable products, inactive/non-sellable variants, wrong option combinations, missing required custom inputs and unknown inputs fail atomically |
+| Price/quantity/fulfilment | Browser price/total changes do not affect integer-paise snapshots; quantities are bounded; physical/hybrid requires address; digital-only succeeds without one and does not require physical data |
+| Guest order/idempotency | Name/phone normalization, optional email/notes, customer creation, safe reference/token, all immutable snapshots, same-key retry and different-payload conflict; no partial order on failure |
+| Inventory concurrency | Two seller confirmations against the same tracked variant cannot produce negative stock or two decrements for one order; carts, page views, checkout starts and WhatsApp opens create no inventory history |
+| Status/events | Only NEW→CONFIRMED/CANCELLED, CONFIRMED→PROCESSING/CANCELLED and PROCESSING→COMPLETED/CANCELLED succeed; each actual transition has an event; confirmation/cancellation history is immutable |
+| WhatsApp | Encoded `wa.me` URL contains persisted reference/item snapshot/total and seller number; UI says customer presses Send and never claims sent/delivered/read/confirmed |
+| Seller isolation | Seller A cannot list/read/update Seller B orders, events, customers, snapshots or inventory; browser store/owner IDs are ignored |
+| Analytics abuse | Arbitrary event names/PII/JSON are rejected or stripped, visitor/day cap holds, inactive stores do not record public events and seller reads return aggregates only |
+
+## Phase 4 browser fixtures
+
+`tests/e2e/storefront-orders.spec.ts` covers public route navigation and the customer-controlled WhatsApp wording when a non-production public fixture is configured. It is skipped without the isolated environment; full cart/checkout, fulfilment and seller-lifecycle browser coverage remains a required follow-up. `tests/integration/phase4-orders.test.ts` covers the database-level scenarios when the documented E2E Supabase variables and fixture IDs are supplied.

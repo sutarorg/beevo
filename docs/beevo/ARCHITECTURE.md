@@ -7,7 +7,8 @@ Browser (Next.js App Router, React 19)
   ├─ Marketing site ── /, /pricing/, /blog/ …
   ├─ Auth ── /signup/, /login/, /auth/callback/, /reset-password/
   ├─ Seller workspace ── /onboarding/, /dashboard/, /dashboard/account/, /dashboard/products/, /dashboard/categories/
-  └─ Public storefront ── /store/{slug}/ (eligible published rows only)
+  ├─ Public storefront ── /store/{slug}/, products, collections, cart and checkout (eligible published rows only)
+  └─ Seller orders ── /dashboard/orders/ (tenant-scoped order snapshots/events)
         │
         │ cookie session via @supabase/ssr
         ▼
@@ -32,6 +33,9 @@ Later server-only integrations:
 4. `proxy.ts` runs on navigation and refreshes the cookie session. It uses `getClaims()` for the redirect decision, but protected pages and API routes call `auth.getUser()` before authorization/data access. No route trusts a client user ID or role.
 5. Onboarding writes each step to the private `onboarding_drafts` row. A final request sends validated data to `create_store_for_current_user()`; the function derives `auth.uid()`, validates the slug/plan, inserts the store, owner membership, settings and optional first product in one transaction.
 6. New stores are `unpublished`; no subscription is activated in onboarding. Public `/store/{slug}/` can only read rows satisfying the published lifecycle flag plus the active subscription eligibility enforced by `is_public_store()`.
+7. Phase 4 public browsing uses one shared default storefront implementation. Browser cart state is a convenience/display cache only; guest checkout sends product/variant IDs, quantities, option values and custom inputs to `create_guest_order()` and never sends an authoritative price, total, stock or store ID.
+8. `create_guest_order()` is atomic and idempotent. It locks selected variants in deterministic order for a final read, writes immutable item/customer snapshots and an initial `NEW` event, and leaves stock unchanged. A seller-only `confirm_order()` transaction performs the first tracked-stock decrement.
+9. A public confirmation reference is paired with a random token. `get_public_order_confirmation()` returns only a token-authorised summary and snapshot items, never customer phone, email, notes, address or private catalogue assets. The server constructs the encoded WhatsApp URL from the persisted message/snapshots; the customer presses Send.
 
 ## SSR session conventions
 
@@ -71,6 +75,6 @@ Integer paise everywhere (`price_paise`, `amount_paise`, `total_paise`). Formatt
 1. Foundation + marketing site — complete.
 2. Auth + seller profile + resumable onboarding + one-store ownership + RLS — implemented in this branch; live project verification pending.
 3. Product management — implemented in this branch; live Supabase migration/RLS/Storage verification is pending.
-4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots and WhatsApp handoff — exact requirements are recorded below and in `MEMORY.md`.
+4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots, guest checkout, seller management and WhatsApp handoff — implemented in migration 004 and the Phase 4 routes; live Supabase verification remains pending.
 5. Razorpay subscriptions and verified payment activation — keep this separate from seller-customer orders; the fixed BEEVO plans remain ₹299 / ₹799 / ₹2,499.
-6. Resend email outbox, contact integration, analytics, hardening and launch.
+6. Resend email outbox, broader analytics, hardening and launch.

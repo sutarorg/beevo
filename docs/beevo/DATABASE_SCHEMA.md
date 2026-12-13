@@ -4,9 +4,10 @@
 
 - `supabase/migrations/001_initial_schema.sql` creates the Phase 1 tables and enables RLS.
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` adds Auth/profile trigger, onboarding drafts, store lifecycle/contact fields, ownership constraints, atomic RPCs, policies and private `store-assets` Storage.
-- `supabase/migrations/003_phase3_product_management.sql` adds product/category fields, seller-defined options and variants, private product/digital Storage buckets, secure RPCs, inventory history, customer-input fields, order snapshots and Phase 3 RLS.
+- `supabase/migrations/003_phase3_product_management.sql` adds product/category fields, seller-defined options and variants, private product/digital Storage buckets, secure RPCs, inventory history, customer-input fields and initial order snapshot columns.
+- `supabase/migrations/004_phase4_orders_checkout.sql` adds guest checkout/order snapshots, safe references and idempotency, token-protected public confirmation, uppercase seller lifecycle transitions, seller-only order reads/RPC writes, confirmed-order inventory history and rate-limited non-PII funnel analytics.
 
-Apply all three in order to a non-production Supabase project before running live auth/product/storage tests. The repository does not contain a project URL or credentials.
+Apply all four in order to a non-production Supabase project before running live auth/product/order/storage/concurrency tests. The repository does not contain a project URL or credentials.
 
 ## Phase 2 tables and additions
 
@@ -71,4 +72,21 @@ The `is_store_member()` and `is_store_owner()` helper functions are `SECURITY DE
 
 ## Future schema dependencies
 
-The fixed BEEVO subscription tables remain the payment boundary for the later Razorpay phase. That phase must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model. Phase 4 can add order/public checkout operations using the already-scoped `store_id`, catalogue visibility and order snapshot columns.
+## Phase 4 order and checkout boundary
+
+`customers` remains store-private and gains optional email/notes/delivery JSON. `orders` gains:
+
+- a store-scoped safe `public_reference`, private `confirmation_token`/hash, `idempotency_key` and request fingerprint;
+- `NEW`, `CONFIRMED`, `PROCESSING`, `COMPLETED` and `CANCELLED` status values, with `updated_at`/`confirmed_at`;
+- immutable seller/customer snapshots, `physical`/`digital`/`mixed` fulfilment, integer `subtotal_paise`/`total_paise`, currency and persisted WhatsApp message;
+- no seller-order payment columns. Razorpay tables remain exclusively for BEEVO subscriptions.
+
+`order_items` gains immutable `line_total_paise`, custom-input JSON and product/slug/type/variant-SKU/option-value snapshots. `order_events` is append-only and records the creation event plus every seller status transition. `inventory_changes` gains an optional `order_id`; confirmation decrement and cancellation restoration are append-only rows with before/after values.
+
+`create_guest_order(store_slug, items, customer, idempotency_key)` is a `SECURITY DEFINER` RPC granted to `anon`/`authenticated`. It checks `is_public_store`, validates same-store published/sellable products and exact options/input fields, locks variants in UUID order, re-reads prices and stock, requires an address for physical/hybrid items, and inserts the order/items/event atomically. It does not decrement inventory. A repeated key with the same fingerprint returns the original safe result; a different payload is rejected.
+
+`get_public_order_confirmation(store_slug, reference, token)` is the only public order read. The random token is required in addition to the reference and the response contains no customer contact/address/notes. `confirm_order(order_id)` and `transition_order_status(order_id, next_status)` are authenticated store-member RPCs. Only confirmation decrements tracked variants under row locks; cancellation after confirmation restores stock under the same protection. Direct client order/item/event/inventory writes are not granted by RLS.
+
+`analytics_rate_limits` is private. `record_public_analytics_event()` accepts only five client funnel events, an opaque hex visitor key and a small product-slug metadata field, with a database daily cap; the atomic order RPC writes the separate authoritative `order_created` event. Seller analytics reads return aggregate event counts only.
+
+The fixed BEEVO subscription tables remain the payment boundary for the later Razorpay phase. That phase must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model.

@@ -46,3 +46,14 @@ Product and category pages preserve the same Plus Jakarta Sans, forest/lime toke
 - `/dashboard/categories/` uses a two-column desktop layout that stacks on mobile, with accessible labels, status badges, inline edit, archive/restore and keyboard-visible reorder controls.
 - Product/media tables scroll rather than overflow on narrow screens; all mutations expose disabled/loading and status/error states. Image alt text comes from sanitized seller metadata and signed URLs are seller-only.
 - Public `/store/{slug}/` uses the default storefront theme and shows only eligible persisted products. It provides a truthful WhatsApp enquiry handoff; it does not promise automatic digital delivery.
+
+## Phase 4 public storefront and order workspace
+
+Phase 4 keeps the Phase 1/3 design system: Plus Jakarta Sans, forest/lime palette, rounded cards, pill buttons, inline SVG icons and the same 960px/560px responsive breakpoints. There is exactly one default storefront presentation; there are no theme selectors, theme IDs or alternative templates.
+
+- `/store/{slug}/` uses a dark storefront header, public catalogue cards, published collection chips and a visible cart action. Product cards link to `/products/{productSlug}/`; there is no private media placeholder exposed as a file URL.
+- Product detail uses a split desktop layout that stacks on mobile. It presents active public attributes, option selects, customer-input fields, current display price and a quantity control. “Add to cart” is explicit that price/availability are checked again and no stock is reserved.
+- Cart and checkout use the same cards/forms as the seller workspace. The cart is browser-local and shows a clear display-estimate label. Guest checkout asks only for name, normalized WhatsApp, optional email/notes and a delivery address when physical/hybrid items require it. Digital-only checkout visibly explains that no address is required.
+- Order confirmation uses a success state with a safe reference, persisted item summary and a dark “Open WhatsApp” action. Copy says the customer must press Send and that opening WhatsApp does not confirm the order; no sent/delivered/read claim appears.
+- `/dashboard/orders/` uses the existing workspace toolbar patterns for search/status filters, a compact funnel of non-PII aggregate events, an order list and a sticky detail panel. Customer data is seller-only, item snapshots are labelled as historical and event history is visible. Status buttons expose only valid next transitions.
+- Empty/loading/error/disabled states use the existing `workspace-empty`, `form-message`, `status`, `card` and `btn` components. Controls include labels, visible focus states, status/live regions and mobile stacking. No emoji or generated theme-specific artwork is introduced.

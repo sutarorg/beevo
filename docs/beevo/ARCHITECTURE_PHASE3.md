@@ -13,13 +13,4 @@ This supplement records the implemented product-management boundary without repl
 
 ## Phase 4 order boundary
 
-Phase 4 must not turn a cart, page view or WhatsApp open into stock mutation. Order creation must:
-
-- read only an eligible public store catalogue;
-- validate product, variant and customer-input selections on the server;
-- re-read current integer-paise variant prices/availability in Postgres;
-- create immutable product/variant/SKU/option snapshots in `order_items`;
-- define confirmed-order stock decrement with row locks, an idempotency key and immutable inventory history;
-- generate a truthful prefilled WhatsApp handoff where the customer presses Send;
-- authorize seller order reads through `store_members` and preserve history after catalogue edits/archive/delete;
-- keep seller-customer order flows separate from Razorpay BEEVO subscription payments.
+Migration 004 and the public/seller routes implement the boundary without turning a cart, page view or WhatsApp open into stock mutation. `create_guest_order()` reads only an eligible public store catalogue, validates product/variant/options/customer-input selections, re-reads current integer-paise prices/availability/inventory under deterministic locks and creates immutable snapshots/idempotent orders. `confirm_order()` is the only initial tracked-stock decrement path; it writes immutable inventory history and events. A token-protected confirmation creates a truthful prefilled WhatsApp handoff where the customer presses Send. Seller reads/transitions remain `store_members`/RLS scoped, immutable snapshots survive catalogue edits and the exposed archive paths (hard product deletion is not exposed), and seller-customer order flows remain separate from Razorpay BEEVO subscription payments. Live Supabase/concurrency verification is still pending.
