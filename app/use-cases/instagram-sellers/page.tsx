@@ -1,0 +1,11 @@
+import type { Metadata } from "next";
+import UseCase from "@/components/UseCase";
+export const metadata: Metadata = { title: "For Instagram Sellers", description: "Replace your link-in-bio with a BEEVO store link that can take orders on WhatsApp." };
+export default function Page() {
+  return <UseCase eyebrow="For Instagram sellers" h1={<>Your bio link, <span className="lime">upgraded to a store.</span></>} lead="Point your Instagram bio to a BEEVO storefront where followers can browse, choose variants and order on WhatsApp." img="/images/blog-instagram.jpg" alt="Instagram seller photographing products with a phone on a tripod"
+    painsTitle="The problem with link-in-bio pages" pains={["A link-in-bio page shows photos — but no prices, sizes or stock, so every order starts with 'is this available in M?'", "DMs pile up with repeated questions you have already answered in captions.", "Order details live in chat history, so packing the wrong variant is easy."]}
+    stepsTitle="How it works for Instagram sellers" steps={[{ t: "Create your store", d: "Set up your BEEVO storefront and add your products with photos, prices and variants." }, { t: "Point your bio at the store", d: "Replace your link-in-bio with beevo.in/your-store. Link individual posts to product pages." }, { t: "Followers order on WhatsApp", d: "Checkout builds a pre-filled order summary. The customer reviews it and presses send." }, { t: "You confirm in the same chat", d: "Confirm availability, payment and delivery — exactly as you do today, but structured." }]}
+    checksTitle="What you get" checks={["One store link for your bio", "Product pages for post links", "Variants for size and colour", "Orders on WhatsApp, saved to an order list"]}
+    faq={[{ q: "Does BEEVO integrate with Instagram?", a: "No — BEEVO is not an Instagram integration. You paste your store link into your bio and posts yourself, which keeps you in control." }, { q: "Can followers order without downloading an app?", a: "Yes. The storefront works in any mobile browser. The only app involved is WhatsApp, which they already have." }]}
+    limits="BEEVO is not an Instagram integration — you paste your store link into Instagram yourself. BEEVO does not process payments for your orders in V1." />;
+}

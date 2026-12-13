@@ -1,0 +1,4 @@
+import type { Metadata } from "next";
+import { Pricing, Faq, CtaPanel } from "@/components/Sections";
+export const metadata: Metadata = { title: "Pricing", description: "BEEVO pricing: ₹299 for 1 month, ₹799 for 3 months, ₹2,499 for 12 months. Same features on every term." };
+export default function Page() { return (<><section className="hero"><div className="wrap" style={{ padding: "64px 0" }}><span className="eyebrow">Pricing</span><h1 className="h-xl" style={{ marginTop: 20 }}>Simple pricing.<br /><span className="lime">No free plan, no trial.</span></h1><p className="lead" style={{ marginTop: 16, maxWidth: 560 }}>₹299 / 1 month · ₹799 / 3 months · ₹2,499 / 12 months. Same product features on every paid term. Manual renewal in V1. Razorpay is used only for your BEEVO subscription.</p></div></section><Pricing /><Faq /><CtaPanel /></>); }
