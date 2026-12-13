@@ -7,7 +7,6 @@ const ROUTES = [
   "/use-cases/small-business/", "/use-cases/clothes/", "/use-cases/jewellery/",
   "/use-cases/digital-products/", "/pricing/", "/faq/", "/about/", "/contact/",
   "/blog/", "/privacy/", "/terms/", "/refund-policy/", "/acceptable-use/",
-  "/signup/", "/login/",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

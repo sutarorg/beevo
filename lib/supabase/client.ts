@@ -1,9 +1,8 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { requireSupabasePublicConfig } from "@/lib/supabase/config";
 
-/** Browser Supabase client. Uses only the anon key — safe for the browser. Phase 2. */
+/** Browser client. It can only use the public Supabase key. */
 export function createClient() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  const { url, key } = requireSupabasePublicConfig();
+  return createBrowserClient(url, key);
 }

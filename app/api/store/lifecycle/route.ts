@@ -1,0 +1,34 @@
+import { NextRequest } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
+import { InputError } from "@/lib/validation";
+
+const STATUSES = new Set(["setup_incomplete", "unpublished", "published", "paused", "subscription_expired", "suspended"]);
+
+export async function PATCH(request: NextRequest) {
+  const csrfError = requireSameOrigin(request);
+  if (csrfError) return csrfError;
+  try {
+    const body = await request.json() as Record<string, unknown>;
+    if (typeof body.status !== "string" || !STATUSES.has(body.status)) throw new InputError("Choose a valid store status", "status");
+    const supabase = await createClient();
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    if (authError || !authData.user) return jsonError("You must be logged in.", 401, "unauthenticated");
+    if (!authData.user.email_confirmed_at) return jsonError("Verify your email before changing your store.", 403, "email_not_verified");
+    const { data: store, error: storeError } = await supabase.from("stores").select("id").eq("owner_id", authData.user.id).maybeSingle();
+    if (storeError) return jsonError("We could not load your store.", 500, "store_read_failed");
+    if (!store) return jsonError("Create your store before changing its status.", 404, "store_missing");
+    const { data: status, error } = await supabase.rpc("transition_store_lifecycle", { p_store_id: store.id, p_next_status: body.status });
+    if (error) {
+      const lower = error.message.toLowerCase();
+      if (error.code === "42501" || lower.includes("subscription") || lower.includes("transition")) return jsonError(error.message, 403, "lifecycle_transition_denied");
+      return jsonError("We could not change the store status.", 400, "lifecycle_transition_failed");
+    }
+    return jsonOk({ ok: true, status });
+  } catch (error) {
+    if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field);
+    if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured");
+    console.error("lifecycle route failed", error);
+    return jsonError("Something went wrong while changing the store status.", 500, "lifecycle_transition_failed");
+  }
+}

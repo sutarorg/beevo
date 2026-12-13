@@ -4,6 +4,6 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
-  test: { environment: "jsdom", globals: true, include: ["tests/unit/**/*.test.{ts,tsx}"] },
+  test: { environment: "jsdom", globals: true, include: ["tests/unit/**/*.test.{ts,tsx}", "tests/integration/**/*.test.{ts,tsx}"] },
   resolve: { alias: { "@": path.resolve(__dirname, ".") } },
 });

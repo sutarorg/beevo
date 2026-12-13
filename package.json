@@ -10,13 +10,14 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:types": "echo 'Generate via: supabase gen types typescript --project-id $SUPABASE_PROJECT_ID > lib/database.types.ts'"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.3.1",
-    "@supabase/ssr": "^0.7.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "next": "^16.5.1",
     "react": "^19.3.1",
