@@ -93,7 +93,7 @@ The Playwright auth/product specs are intentionally skipped when account variabl
 
 ## Phase 4 live Supabase acceptance (required)
 
-The Supabase connector is off and no production resource may be used. Apply migration 004 only to an isolated non-production project, then run the following with two seller accounts and dedicated public fixtures:
+The Supabase connector is off and no production resource may be used. Apply migrations 001–005 to an isolated non-production project, then run the following with two seller accounts and dedicated public/provider fixtures:
 
 | Scenario | Required verification |
 |---|---|
@@ -111,3 +111,32 @@ The Supabase connector is off and no production resource may be used. Apply migr
 ## Phase 4 browser fixtures
 
 `tests/e2e/storefront-orders.spec.ts` covers public route navigation and the customer-controlled WhatsApp wording when a non-production public fixture is configured. It is skipped without the isolated environment; full cart/checkout, fulfilment and seller-lifecycle browser coverage remains a required follow-up. `tests/integration/phase4-orders.test.ts` covers the database-level scenarios when the documented E2E Supabase variables and fixture IDs are supplied.
+
+## Phase 5 local/code checks
+
+| Check | Command / asset | Status |
+|---|---|---|
+| Provider/unit boundaries | `tests/unit/phase5-platform.test.ts` | ✅ Signature/raw-body, fixed terms, tampered amount/currency/order, webhook sanitization and Resend backoff cases are covered locally |
+| TypeScript | `npm run typecheck` | ✅ Clean after Phase 5 routes/components |
+| Production build | `npm run build` | ✅ Clean; includes subscription, contact, admin, analytics and jobs routes |
+| Unit suite | `npm test` | ✅ 29 passing, 10 skipped; live Supabase/provider fixtures remain skipped |
+| Migration source review | `supabase/migrations/005_phase5_platform_business_systems.sql` | ⚠ SQL reviewed as source only; no connected Postgres application result claimed |
+| Provider calls | Razorpay test mode / Resend | ⚠ Not configured in this sandbox; no payment, webhook, email or delivery result claimed |
+| Browser checks | `npm run test:e2e` | ⚠ Playwright Chromium unavailable; no browser result claimed |
+
+## Phase 5 required non-production acceptance
+
+These checks require the Supabase connector/project and isolated Razorpay test/Resend resources to be enabled. Do not run them against production data.
+
+| Scenario | Required verification |
+|---|---|
+| Fixed plans | Only monthly ₹299/29900, quarterly ₹799/79900 and annual ₹2,499/249900 are queryable; arbitrary/free/trial plan or browser amount is rejected |
+| Payment tampering | Altered plan/amount/currency/order ID/payment ID/signature is rejected; no activation or period extension occurs |
+| Checkout success/failure | Test captured payment activates exactly once; failed payment persists failure without access; callback-only or provider-fetch failure never activates |
+| Webhook security | Exact raw-body signature required; duplicate event is no-op; failed→captured settles; captured→old failed does not overwrite; current-payment refund revokes access safely while an older-payment refund does not revoke a later renewal; unrelated order is ignored; replay is durable |
+| Calendar periods | Monthly/quarterly/annual add calendar months, including month-end cases; renewal before expiry extends from current end; expired renewal starts from current time |
+| Expiry/restoration | Due job is idempotent, blocks public reads/orders, preserves all seller data, and renewal restores only the state previously made private by expiry |
+| Admin bootstrap/escalation | Wrong/missing token, unverified user and second bootstrap fail; only registry admins can view/action; lifecycle/extension actions require a reason and create append-only audit rows; no impersonation |
+| Contact/Resend | Invalid fields, honeypot and rate limit are handled; submission persists before outbox; Resend failure retries/backoffs then marks failed; success records provider ID; recipient is exact |
+| Analytics isolation | Seller A sees only A aggregates; B sees only B; public events are real persisted rows; order creation and seller confirmation are server-only; no synthetic counters appear |
+| Cron/job auth/idempotency | Missing/wrong token is rejected; expiry/reconciliation/email/cleanup/aggregate runs log status, safely retry, and do not double-activate/send/delete |

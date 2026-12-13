@@ -44,7 +44,7 @@
 
 ## Operational verification still required
 
-The code and migration are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001, 002 and 003 in a non-production project, inspect policies with a service-role/admin review, execute cross-tenant tests with two isolated accounts, configure Auth redirect URLs/email provider, and rotate test credentials.
+The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–005 in an isolated non-production project, inspect policies with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job tests, configure Auth redirect URLs/email/provider resources, and rotate test credentials.
 
 ## Phase 3 product, media and inventory boundaries
 
@@ -69,3 +69,19 @@ Migration 003 has not been applied in this sandbox. After Supabase is enabled an
 - Phase 4 replaces member CRUD policies on customer/order/item/event tables with member `SELECT` only. Browser clients cannot forge customer snapshots, order totals/statuses, order events or inventory history. Seller APIs use explicit column lists and never return the private confirmation token.
 - WhatsApp is a customer-controlled URL handoff created from persisted order snapshots. The app does not send messages or claim sent/delivered/read/confirmed status. No payment is collected for seller-customer orders; Razorpay remains a separate BEEVO subscription boundary.
 - Public analytics is a narrow security-definer function, not a table insert endpoint. It accepts five client funnel event names, an opaque non-PII hex visitor key and one validated product slug; the authoritative `order_created` event is written only inside the order RPC. It strips all other metadata and caps events per visitor/store/day. Seller analytics returns aggregate counts only. This is an abuse-control baseline; edge/WAF rate limiting is still required before launch.
+
+## Phase 5 subscription and provider security
+
+- Razorpay is an isolated BEEVO merchant-subscription provider. Phase 4 seller-customer orders have no payment columns and never call Razorpay.
+- The plan table is constrained to exactly three positive INR terms. The browser sends only a plan ID; server/database reads the amount in paise. Razorpay orders are one-time manual-renewal orders with partial payment disabled; no automatic recurring mandate is created.
+- The checkout callback is not trusted. The server checks the HMAC over `order_id|payment_id`, fetches the Razorpay order/payment with server credentials, checks exact provider IDs, amount, currency and provider status, then calls a service-role settlement RPC. A failed/tampered/mismatched callback cannot activate access.
+- The webhook handler verifies the HMAC over the exact raw body, uses a unique provider event ID/body digest, sanitizes card/customer fields, and uses a database state machine. Captured/refunded/previously verified state cannot be overwritten by an older failure; duplicate and out-of-order deliveries are safe.
+- Period arithmetic uses calendar months. The expiry job changes only access/lifecycle state and preserves account, catalogue, media, customers and orders. Public store reads and `create_guest_order()` independently require a future active subscription, so a missed scheduler does not reopen purchases.
+
+## Phase 5 admin/email/job/analytics security
+
+- `/admin` and `/api/admin/*` use `auth.getUser()` plus the server-only `admin_users` registry. The first admin requires a verified logged-in user and a deployment-provided one-time `ADMIN_BOOTSTRAP_TOKEN`; no password is hardcoded, and no impersonation route exists.
+- Privileged lifecycle/subscription interventions require a bounded reason and are performed by security-definer service-role functions. `audit_logs` has a database append-only trigger. Audit payloads exclude secrets, API keys, webhook signatures, card numbers and full payment credentials.
+- Contact requests are server-validated, rate-limited with an HMAC-derived request key, honeypot-filtered and persisted before Resend delivery. `RESEND_API_KEY`, sender configuration and contact recipient are server-only. The outbox claim/ack/retry state prevents a provider outage from losing a support message.
+- Scheduled jobs accept only a constant-time checked `JOB_RUNNER_TOKEN`/`CRON_SECRET`, write `job_runs`, use row-lock claims and bounded retries, and do not expose a browser trigger. Vercel cron is configuration only; live scheduling is not verified in this sandbox.
+- Analytics public writes are allow-listed, rate-limited and stripped to a product slug plus opaque visitor key. Authoritative order and seller-confirmation events are server/database-written. Seller reads use `is_store_member()` and aggregate counts; no cross-tenant raw event or customer data is returned.

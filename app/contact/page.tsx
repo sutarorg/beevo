@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
-import { IconPhone, IconZap, IconCheck } from "@/components/Icons";
+import { IconPhone, IconZap } from "@/components/Icons";
+import ContactForm from "@/components/ContactForm";
 export const metadata: Metadata = { title: "Contact", description: "Contact BEEVO for support and business enquiries." };
 export default function Page() {
   return (<>
@@ -19,15 +20,7 @@ export default function Page() {
           <p style={{ fontSize: 13, color: "var(--muted)", marginTop: 8 }}>We read every message. Include your store URL or account email so we can help faster.</p>
         </div>
       </div>
-      <form className="form" action="/contact/" method="get" aria-label="Contact form">
-        <label>Your name<input name="name" required autoComplete="name" /></label>
-        <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Subject<input name="subject" /></label>
-        <label>Message<textarea name="message" rows={5} required /></label>
-        <p className="note">Phase 1: this form validates in the browser. Email sending (Resend) is wired in Phase 5; submissions will be stored in <code>contact_submissions</code> then. Recipient: {SITE.supportEmail}.</p>
-        <button className="btn btn-dark" type="submit">Send message</button>
-        <p style={{ fontSize: 13, color: "var(--muted)", display: "flex", gap: 6, alignItems: "center" }}><IconCheck width={14} height={14} /> No spam, no newsletters you did not ask for.</p>
-      </form>
+      <ContactForm recipient={SITE.supportEmail} />
     </div></section>
   </>);
 }

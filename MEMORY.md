@@ -80,3 +80,46 @@ Supabase and Vercel are off for this conversation. No migration has been applied
 7. Authorize seller order reads/updates by `store_members`/RLS, never browser store/owner IDs. Preserve snapshots after catalogue edits and the exposed soft-archive paths; hard product deletion is not exposed.
 8. Keep seller-customer order flows separate from Razorpay BEEVO subscription payments. Razorpay remains only for ₹299/₹799/₹2,499 BEEVO plans.
 9. Test current-price re-read, invalid combinations, archive/unavailable rejection, snapshots, concurrent confirmed-order stock, idempotent retries, cross-tenant access, truthful WhatsApp text and no-decrement cart/page/WhatsApp paths before public enablement.
+
+## Phase 5 implementation (current branch `arena/dcc10492-beevo`)
+
+### Completed in code
+
+- Added `supabase/migrations/005_phase5_platform_business_systems.sql` after migrations 001–004. It fixes exactly the three paid BEEVO terms, adds verified Razorpay order/payment/webhook state, calendar-month subscription extension/expiry, expiry restoration state, super-admin registry/bootstrap/intervention RPCs, append-only audit protection, contact/rate-limit/outbox/retry tables, real analytics daily aggregation, storage cleanup and protected job queues.
+- Added server-only Razorpay boundaries in `lib/server/razorpay.ts` and routes for manual order creation, server/provider checkout verification, raw-body webhook verification and sanitized idempotent settlement. Razorpay is not referenced by seller-customer order routes.
+- Added server-only Resend outbox delivery in `lib/server/email.ts`, persisted contact handling in `app/api/contact/route.ts` and functional `components/ContactForm.tsx`. Contact recipient is fixed to `tejassutar.business@gmail.com`; no provider call is made on the browser.
+- Added protected `/admin` page/API/bootstrap/actions with database-backed super-admin authorization, bounded audited lifecycle/subscription interventions and merchant/store/content/payment/support/system views. No impersonation or hardcoded credential exists.
+- Added authenticated token-protected scheduled jobs at `/api/jobs/` for expiry, reconciliation, email retry, upload cleanup and analytics aggregation, with `job_runs` logging and retry-safe SQL claims. Added `vercel.json` cron configuration without claiming a deployed cron.
+- Added functional subscription selection/checkout/status/history/renewal UI, seller analytics UI, contact UI and admin UI while preserving Plus Jakarta Sans, forest/lime tokens, rounded cards, inline SVG icons and responsive breakpoints.
+- Added Phase 5 provider/unit boundary tests and updated architecture, schema, API, security, QA and research docs.
+
+### Verification state
+
+- `npm run typecheck`: passing.
+- `npm test`: passing after Phase 5 test additions; live integration fixtures remain skipped.
+- `npm run build`: passing and includes Phase 5 routes.
+- No Supabase, Vercel, Razorpay or Resend connected-app/live operation was performed. Supabase and Vercel are off for this conversation. Do not claim migration/RLS/provider/cron/deployment verification until the user turns on the relevant app and provides isolated non-production configuration.
+- Playwright Chromium remains unavailable; no browser result is claimed. `npm run lint` remains unusable because this Next 16 project still invokes legacy `next lint`.
+
+### Phase 5 invariants to preserve
+
+- Razorpay is only BEEVO merchant subscriptions. The browser supplies a plan ID and checkout callback identifiers, never authoritative amount, period, payment state or activation. All server/provider checks must remain in place.
+- Webhooks verify the exact raw request body, deduplicate event IDs, sanitize payloads, tolerate duplicate/out-of-order delivery and never allow an old failure to overwrite verified success.
+- Subscription expiry preserves account, products, orders and store data; public purchase eligibility independently checks a future active subscription; renewal may restore a state the expiry job made private.
+- Admin authorization is server-side through verified Auth plus `admin_users`; first bootstrap requires a deployment token and never a hardcoded password; privileged writes remain audited and append-only.
+- Contact submissions persist before Resend delivery, rate limiting/honeypot validation remains server-side, and outbox failures retry with bounded backoff.
+- Analytics must remain tenant-isolated and truthful: public funnel events are persisted allow-listed events, order creation and seller confirmation are server/database events, and UI counts are aggregates rather than synthetic claims.
+
+### Final repository-only validation pass
+
+- Fixed the Resend retry helper/SQL backoff cap consistently, tightened 64-character HMAC hex validation, separated the webhook-only secret check, corrected the reconciliation SDK call shape, hardened duplicate subscription payment matching to the caller's store/plan/amount/currency, and added current-payment refund revocation without revoking a later renewal.
+- Added skipped integration fixtures in `tests/integration/phase5-platform.test.ts` for fixed plans, tenant isolation and private Phase 5 tables; they activate only with documented isolated `E2E_PHASE5_*` variables.
+- Final local results: `npm test -- --reporter=dot` = 29 passing / 10 skipped across 6 passing / 4 skipped files; `npm run typecheck` passed; `npm run build` passed and generated the Phase 5 route set; `git diff --check` passed; pglast parsed migration 005 as 144 SQL statements. Vitest emits only the known Vite native-config warning.
+- `npm run lint` was checked and still fails before linting because legacy `next lint` treats `lint` as a project directory under Next 16; this remains documented and no lint result is claimed.
+- The branch is staged for the final commit; no live Supabase, provider, email, Vercel cron/deployment, or browser operation was performed.
+
+### Delivery
+
+- Committed as `4c7060d` (`Implement Phase 5 platform business systems`) on `arena/dcc10492-beevo`.
+- Pushed to `origin/arena/dcc10492-beevo`.
+- Opened PR #5: <https://github.com/sutarorg/beevo/pull/5>. It is open and currently reported mergeable with no GitHub checks configured.

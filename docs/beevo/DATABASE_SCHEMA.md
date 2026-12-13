@@ -6,8 +6,9 @@
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` adds Auth/profile trigger, onboarding drafts, store lifecycle/contact fields, ownership constraints, atomic RPCs, policies and private `store-assets` Storage.
 - `supabase/migrations/003_phase3_product_management.sql` adds product/category fields, seller-defined options and variants, private product/digital Storage buckets, secure RPCs, inventory history, customer-input fields and initial order snapshot columns.
 - `supabase/migrations/004_phase4_orders_checkout.sql` adds guest checkout/order snapshots, safe references and idempotency, token-protected public confirmation, uppercase seller lifecycle transitions, seller-only order reads/RPC writes, confirmed-order inventory history and rate-limited non-PII funnel analytics.
+- `supabase/migrations/005_phase5_platform_business_systems.sql` adds fixed-plan enforcement, verified Razorpay state/expiry, admin/audit, contact/outbox, real analytics aggregation and protected-job queues.
 
-Apply all four in order to a non-production Supabase project before running live auth/product/order/storage/concurrency tests. The repository does not contain a project URL or credentials.
+Apply all five in order to an isolated non-production Supabase project before running live auth/product/order/payment/provider/storage/concurrency tests. The repository does not contain a project URL or credentials.
 
 ## Phase 2 tables and additions
 
@@ -90,3 +91,30 @@ The `is_store_member()` and `is_store_owner()` helper functions are `SECURITY DE
 `analytics_rate_limits` is private. `record_public_analytics_event()` accepts only five client funnel events, an opaque hex visitor key and a small product-slug metadata field, with a database daily cap; the atomic order RPC writes the separate authoritative `order_created` event. Seller analytics reads return aggregate event counts only.
 
 The fixed BEEVO subscription tables remain the payment boundary for the later Razorpay phase. That phase must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model.
+
+## Phase 5 subscription, operations and analytics schema
+
+Migration `005_phase5_platform_business_systems.sql` is additive after 001–004. It does not create a second order-payment model.
+
+| Table / function | Purpose and invariant |
+|---|---|
+| `subscription_plans` | Database check permits exactly `monthly/1/29900`, `quarterly/3/79900`, `annual/12/249900`; no free/trial/zero row can satisfy it. |
+| `store_subscriptions` | One current active period per store, `current_period_start/end`, expiry timestamp and restoration state. `add_calendar_months()` preserves calendar-month renewal arithmetic. |
+| `subscription_payments` | Pending/provider/verified state for BEEVO Razorpay orders only; expected amount, INR currency, provider IDs, capture/activation timestamps and failure state. Identity fields are immutable. |
+| `payment_webhook_events` | Sanitized Razorpay event payload, provider event ID/hash, processing status, attempt/error timestamps. Event ID uniqueness makes delivery replay-safe. |
+| `admin_users` / `audit_logs` | Server-authorized super-admin registry and append-only privileged/system history. Audit payloads contain bounded operational identifiers/status, never keys, secrets or full payment credentials. |
+| `contact_submissions` / `email_outbox` | Persisted validated support messages plus queued Resend delivery, claim lock, attempts, provider message ID, retry/failure state. Recipient is restricted to `tejassutar.business@gmail.com`. |
+| `analytics_daily_aggregates` | Idempotent rollup of real `analytics_events`; raw event writes remain allow-listed and tenant-scoped. |
+| `job_runs` / `storage_cleanup_queue` | Protected scheduled-job history and retry-safe cleanup work. |
+
+### Subscription state machine
+
+`create_pending_subscription_payment()` is authenticated and checks store membership, the server plan row, exact paise amount, INR and Razorpay order shape. Only the service-role `settle_subscription_payment()` can change a payment to authorized/captured/failed/refunded or activate a period. Its captured path is idempotent on `activated_at`; a future active period is extended from its existing end, while an expired/no-period subscription starts at `now()` and adds the plan's calendar months. `process_razorpay_webhook()` inserts the unique event before settlement and tolerates duplicate, unrelated, rejected and out-of-order deliveries.
+
+`expire_due_subscriptions()` locks only due active rows, marks them expired once, makes public access private and records the previous public state. It never deletes or archives seller data. The existing `is_public_store()` and Phase 4 guest-order RPC independently require a future active period, so a missed job cannot leave an expired public purchase boundary open.
+
+### Admin and background boundaries
+
+`bootstrap_super_admin()` serializes first-admin creation with an advisory transaction lock. `is_super_admin()` reads only the enabled database registry. `admin_set_store_lifecycle()` and `admin_extend_subscription()` require that registry, validate safe inputs and write audit rows. No RLS policy grants a browser access to admin registry, webhook, outbox, contact or job tables.
+
+`claim_email_outbox()`, `complete_email_outbox()`, `fail_email_outbox()`, `claim_pending_subscription_payments()`, `claim_storage_cleanup()` and the aggregate/expiry RPCs are service-role-only. Claims use row locks/attempts; retries are bounded and job runs are persisted. `get_store_analytics()` checks `is_store_member()` and returns date/type/count/visitor aggregates, not customer/order payloads.

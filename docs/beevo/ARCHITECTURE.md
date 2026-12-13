@@ -76,5 +76,33 @@ Integer paise everywhere (`price_paise`, `amount_paise`, `total_paise`). Formatt
 2. Auth + seller profile + resumable onboarding + one-store ownership + RLS — implemented in this branch; live project verification pending.
 3. Product management — implemented in this branch; live Supabase migration/RLS/Storage verification is pending.
 4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots, guest checkout, seller management and WhatsApp handoff — implemented in migration 004 and the Phase 4 routes; live Supabase verification remains pending.
-5. Razorpay subscriptions and verified payment activation — keep this separate from seller-customer orders; the fixed BEEVO plans remain ₹299 / ₹799 / ₹2,499.
-6. Resend email outbox, broader analytics, hardening and launch.
+5. Razorpay subscriptions, Resend outbox/contact, super-admin operations, truthful analytics and protected jobs — implemented in migration 005/routes/UI; live provider/Supabase/Vercel verification remains pending.
+
+## Phase 5 business systems
+
+Phase 5 adds the server-only platform boundary without changing the Phase 4 seller-order boundary:
+
+```text
+Seller browser
+  ├─ /dashboard/subscription/ → plan ID only → /api/subscriptions/orders
+  ├─ Razorpay Checkout callback → /api/subscriptions/verify (server fetch + HMAC + amount/currency/order checks)
+  ├─ /dashboard/analytics/ → aggregate /api/analytics (tenant RPC, no raw customer data)
+  ├─ /contact/ → /api/contact → contact_submissions + email_outbox
+  └─ /admin/ → verified Auth user + admin_users registry → audited service-role operations
+
+Razorpay webhook (exact raw body)
+  └─ /api/webhooks/razorpay → HMAC → sanitized event → idempotent SQL settlement
+
+Vercel cron / operator
+  └─ /api/jobs/?job=all + Bearer JOB_RUNNER_TOKEN/CRON_SECRET
+       ├─ expiry, Razorpay reconciliation, Resend retry, Storage cleanup, analytics rollup
+       └─ job_runs records every attempt; each SQL transition is idempotent
+```
+
+- `005_phase5_platform_business_systems.sql` fixes the three plan rows and records pending/captured/failed payment state, event deliveries, calendar-month periods, expiry restoration state, append-only audits, admin registry, contact submissions, email outbox, daily analytics rollups and job queues.
+- A public plan amount is display-only. The order API reads `subscription_plans`, creates a Razorpay **order** (not a subscription/mandate), persists a pending payment, and returns only the public key/order metadata needed by Checkout.
+- A browser success callback is never an activation signal. The verify route checks the checkout HMAC, fetches the provider order/payment, checks order ID, payment ID, amount, currency and provider state, then calls a service-role settlement function. The webhook repeats the raw-body HMAC boundary, sanitizes provider data, deduplicates event IDs and prevents an older failure from overwriting captured success.
+- Settlement extends the existing period from its future end or starts at the current instant after expiry, using PostgreSQL calendar-month arithmetic. Expiry changes only subscription/store access state; products, customers, orders, media and the seller account remain intact. Renewal can restore a store that the expiry job made private.
+- Admin bootstrap requires a verified Auth account plus a deployment-provided one-time `ADMIN_BOOTSTRAP_TOKEN`; there is no hardcoded admin password. Subsequent authorization is the database-backed `admin_users` registry. Admin lifecycle/subscription interventions require a bounded reason and append an audit record; there is no impersonation route.
+- Resend is called only by the retry worker after a persisted outbox claim. Contact input is validated, honeypot/rate limited and stored before delivery; a provider failure changes retry state rather than losing the submission.
+- Analytics events are real server/database records: public funnel events are allow-listed and rate limited, `order_created` is written inside the order RPC, and seller confirmation is written by a database trigger. Seller UI receives tenant-scoped aggregates, never synthetic counters.
