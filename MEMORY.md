@@ -13,6 +13,7 @@ Date: 2026-12-13 · Branch: `arena/cc6ece87-beevo`
 - Docs: RESEARCH, ARCHITECTURE, DATABASE_SCHEMA, API_CONTRACTS, SECURITY, QA_MATRIX, DESIGN_SPEC, ASSET_MANIFEST + DEPLOYMENT.md + `.env.example` + initial SQL migration.
 - Tests: Vitest unit (7 passing). Playwright e2e written for all routes but could not run in sandbox (browser CDN blocked, no system browser) — verified instead via HTTP checks against `next start`: 26/26 routes correct incl. pricing, preview flags, sitemap/robots/404. Run `npm run test:e2e` in CI.
 - Fixed a trailing-slash redirect loop on /signup/ + /login/ (now `trailingSlash: true`).
+- **Design accuracy pass (user feedback):** switched to Plus Jakarta Sans (self-hosted), removed ALL emojis (verified by grep) in favour of an inline SVG icon set (`components/Icons.tsx`), and rebuilt sections to match reference geometry: hero collage with overlapping cards + store-link card, intro collage with 2 circular badges, steps with dashed connector, feature cards with numbers + dark highlighted card, dark stories as browser-chrome HTML product mocks, testimonial icon ring + avatar stack, article date-style badges, footer NEED SUPPORT + circular arrow. Re-verified 20/20 routes + 7/7 unit tests.
 
 ### What remains (honest)
 - Signup/login/contact forms validate in the browser only — no backend, no email sending yet.

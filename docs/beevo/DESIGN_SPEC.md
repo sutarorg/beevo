@@ -16,7 +16,7 @@
 | Max width | 1200px | Content wrap |
 | Breakpoints | 960px, 560px | Tablet / mobile |
 
-Typography: system stack (Inter-first) for zero webfont dependency; H1 clamp(38–64px), H2 clamp(30–44px), tight letter-spacing on headings.
+Typography: **Plus Jakarta Sans** (self-hosted via `@fontsource/plus-jakarta-sans`, weights 400–800) — geometric sans matching the reference's rounded, ExtraBold headings. H1 clamp(36–58px), H2 clamp(28–40px), tight letter-spacing (−.025em) on headings; body 500 weight, 14–16.5px. Icons: inline SVG stroke set (`components/Icons.tsx`) — **no emojis anywhere** (verified by grep in QA).
 
 ## Section geometry (matches reference sequence)
 1. Dark hero: nav integrated, eyebrow pill, 3-line headline with lime phrase, 2 CTAs, product visual right with floating chips, curved deco.
