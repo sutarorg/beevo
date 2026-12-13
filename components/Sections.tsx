@@ -3,6 +3,7 @@ import Image from "next/image";
 import { PLANS, FEATURES_ALL_PAID } from "@/lib/site";
 import { TESTIMONIALS_PREVIEW, FAQS } from "@/lib/content";
 import { ARTICLES } from "@/lib/articles";
+import SubscriptionPurchase from "@/components/SubscriptionPurchase";
 import {
   IconStore, IconPackage, IconLink, IconMessage, IconBag, IconChart, IconCheck,
   IconArrowRight, IconArrowUpRight, IconCamera, IconLayers, IconShield, IconZap,
@@ -297,7 +298,7 @@ export function Pricing() {
               <h3>{p.name}</h3><div className="price-val">{p.priceLabel}<small style={{ fontSize: 15, color: "var(--muted)" }}> {p.per}</small></div>
               <p style={{ color: "var(--muted)" }}>{p.blurb}</p>
               <ul className="check"><li>Full storefront + catalogue</li><li>Options &amp; variants</li><li>WhatsApp order handoff</li><li>Order management</li></ul>
-              <Link className={`btn ${p.id === "quarterly" ? "btn-lime" : "btn-dark"}`} href="/signup/" style={{ width: "100%", marginTop: 16 }}>Create your store</Link>
+              <SubscriptionPurchase plan={p} />
             </article>
           ))}
         </div>

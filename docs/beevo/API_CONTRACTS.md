@@ -163,3 +163,37 @@ A successful order response is `{ ok, order: { reference, status: "NEW", subtota
 `GET /api/orders?status=...&search=...&page=...` returns only the current member's store orders. Search is limited to the safe reference and seller-visible customer contact fields. `GET /api/orders/:id` returns seller-visible customer details, immutable item snapshots and append-only events. `PATCH /api/orders/:id` accepts only `NEW`, `CONFIRMED`, `PROCESSING`, `COMPLETED` or `CANCELLED` and calls `transition_order_status()`; invalid jumps and cross-tenant IDs fail. Confirmation locks tracked variants and writes inventory history. New carts, checkout starts and WhatsApp opens never decrement.
 
 `POST /api/store/:slug/analytics` accepts only client events `store_view`, `product_view`, `add_to_cart`, `checkout_started` and `whatsapp_opened`, plus a generated opaque visitor key and an optional product slug. `order_created` is written only by the atomic order RPC. It rejects PII/arbitrary payloads and applies a database per-visitor/day cap. `GET /api/analytics` returns counts by event type for the seller; raw analytics payloads and customer/order PII are not returned.
+
+## Phase 5 platform contracts
+
+### `POST /api/subscriptions/orders`
+
+Same-origin, verified authenticated seller. Request is `{ "planId": "monthly|quarterly|annual" }`; no amount, currency, store ID or user ID is accepted. The server reads the fixed plan row, creates a Razorpay INR order with `partial_payment: false`, persists a pending `subscription_payments` row and returns `orderId`, `paymentId`, `amountPaise`, `currency`, public `keyId` and plan display metadata. It never creates a Razorpay recurring subscription or mandate.
+
+### `POST /api/subscriptions/verify`
+
+Same-origin authenticated seller. Request is `{ "razorpayOrderId", "razorpayPaymentId", "razorpaySignature" }`. The server verifies the checkout HMAC with the server secret, confirms the order belongs to the caller's store, fetches both Razorpay entities, and checks exact payment/order IDs, fixed amount, `INR` and provider status. Only then can the service-role settlement function record captured state and activate/extend a period. A browser callback by itself cannot activate access.
+
+### `GET /api/subscriptions`
+
+Returns the caller's store subscription periods and sanitized payment history (amount/currency/status/provider IDs/timestamps), never signatures, card data or webhook bodies. Expiry and lifecycle status are server/database-derived.
+
+### `POST /api/webhooks/razorpay`
+
+Public provider endpoint. Reads the exact raw body, verifies `x-razorpay-signature`, derives a validated event ID (or exact-body digest for legacy fixtures), strips card/customer fields, and sends supported payment events to the idempotent SQL processor. Duplicate/old/unrelated/rejected valid deliveries receive a durable 2xx acknowledgement; invalid signatures receive 401.
+
+### `POST|GET /api/jobs/?job=...`
+
+Requires `Authorization: Bearer JOB_RUNNER_TOKEN` or `x-beevo-job-token`; missing configuration/token is rejected. Supported jobs are expiry, reconciliation, email retry, upload cleanup, analytics aggregation and `all`. Each run is written to `job_runs`; claims, provider reconciliation, outbox ack/failure and rollups are retry-safe.
+
+### `POST /api/contact`
+
+Same-origin public form. Accepts bounded name/email/optional subject/message plus a non-persisted honeypot. The route hashes the request address with a server secret, then calls the server-only contact RPC. The submission is stored before its Resend outbox message; hourly/IP+email abuse counters return 429 without exposing database details. Delivery is to `tejassutar.business@gmail.com`; Resend failure remains queued with exponential retry state.
+
+### Admin
+
+`/api/admin/bootstrap` requires a verified Auth account and `x-beevo-admin-bootstrap-token` matching the server's one-time `ADMIN_BOOTSTRAP_TOKEN`; it can only create the first enabled admin. `/api/admin/overview` and `/api/admin/actions` require the server-side `admin_users` registry. Actions are bounded lifecycle or fixed-term interventions with a reason and audit entry. There is no impersonation endpoint.
+
+### Analytics
+
+`GET /api/analytics?days=7|30|90` returns only aggregate counts for the caller's store. `store_view`, `product_view`, `add_to_cart`, `checkout_started` and `whatsapp_opened` originate from the allow-listed public RPC; `order_created` originates inside `create_guest_order`; `seller_confirmation` originates from a database status trigger. No synthetic metrics are inserted for display.

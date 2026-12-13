@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/jobs/?job=all",
+      "schedule": "0 * * * *"
+    }
+  ]
+}
