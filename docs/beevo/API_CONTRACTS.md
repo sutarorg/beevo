@@ -119,7 +119,9 @@ Request `{ "status": "paused" }` (or another allowed lifecycle state). The serve
 
 - `POST /api/subscriptions/checkout` (later subscription phase): accepts only a plan ID, reads amount from `subscription_plans`, creates a Razorpay order server-side.
 - `POST /api/webhooks/razorpay` (later subscription phase): verifies signature, deduplicates event ID and activates/extends `store_subscriptions`.
-- `POST /s/[slug]/orders` (Phase 4): validates current eligible product/variant/input selections and creates order + truthful pre-filled WhatsApp URL; customer presses send. It must re-read authoritative prices and write order snapshots before any confirmed-order stock policy is applied.
+- `POST /api/store/[slug]/orders` (Phase 4): accepts guest cart references, necessary customer details and an idempotency key; validates the eligible catalogue and returns a token-protected confirmation path plus truthful encoded `wa.me` handoff. Customer presses Send; it is not a confirmation receipt.
+- `GET /api/orders` and `GET/PATCH /api/orders/[id]` (Phase 4): tenant-scoped seller list/detail/search/filter and status/event-history operations. The server derives the store from the authenticated membership; no browser store ID is accepted.
+- `POST /api/store/[slug]/analytics` and `GET /api/analytics` (Phase 4): allow-listed non-PII public funnel writes and aggregate seller reads.
 - Razorpay subscription endpoints remain separate from seller-customer orders and are only for BEEVO plans.
 
 ## Phase 3 product-management contracts
@@ -139,3 +141,25 @@ All mutation routes require same-origin cookies, resolve the caller's store serv
 | `/api/products/:id/attributes` and `/input-fields` | Informational attribute replacement and separate customer-input field management; neither changes variant combinations. |
 
 Prices are bounded integer paise only. Browser-declared MIME types, filenames, user IDs, store IDs, roles, prices and stock are not authoritative.
+
+## Phase 4 public storefront and checkout
+
+All public storefront pages use the same default implementation; there are no theme IDs, selectors, marketplaces or alternate templates.
+
+| Route | Contract |
+|---|---|
+| `GET /api/store/:slug/availability` | Returns only a state label: `published`, `unpublished`, `paused`, `subscription_expired`, `suspended`, `setup_incomplete` or `not_found`. It returns no seller/profile/subscription detail; suspension has no reason. |
+| `GET /store/:slug` | Reads only an eligible published store, its published categories and products with active/sellable variants. Private seller profiles, unpublished/archive rows, digital files, private media and subscription/payment fields are not returned. |
+| `GET /store/:slug/products/:productSlug` | Reads one eligible published product, active public attributes, purchase options/values, customer-input fields and sellable variants. The page never receives private Storage paths or digital asset contents. |
+| `GET /store/:slug/collections/:categorySlug` | Filters the same public catalogue by one published, non-archived category. |
+| `GET /store/:slug/cart` | Browser-local convenience state only. It stores catalogue IDs and display hints; it never reserves/decrements stock and does not establish an order. |
+| `POST /api/store/:slug/orders` | JSON `{ items: [{ productId, variantId, optionValueIds, quantity, customInputs }], customer: { name, whatsappNumber, email?, notes?, deliveryAddress? }, idempotencyKey }`. The API/database boundary re-reads ownership, publication, options, input fields, prices, availability and stock. Physical/hybrid items require a complete address; digital-only items do not. Prices/totals sent by a browser are ignored. |
+| `GET /store/:slug/order-confirmation/:reference?token=...` | Token-protected safe summary only. The token is returned once by order creation and is required in addition to the non-secret reference. It does not expose phone, email, notes, address or private assets. |
+
+A successful order response is `{ ok, order: { reference, status: "NEW", subtotalPaise, totalPaise, fulfilmentType }, confirmationPath, whatsappUrl, whatsappMessage, customerMustPressSend: true }`. The persisted message uses item snapshots and the seller WhatsApp number. Opening `wa.me` is only a customer-controlled handoff: BEEVO does not claim that a message was sent, delivered, read or confirmed.
+
+## Phase 4 seller order operations
+
+`GET /api/orders?status=...&search=...&page=...` returns only the current member's store orders. Search is limited to the safe reference and seller-visible customer contact fields. `GET /api/orders/:id` returns seller-visible customer details, immutable item snapshots and append-only events. `PATCH /api/orders/:id` accepts only `NEW`, `CONFIRMED`, `PROCESSING`, `COMPLETED` or `CANCELLED` and calls `transition_order_status()`; invalid jumps and cross-tenant IDs fail. Confirmation locks tracked variants and writes inventory history. New carts, checkout starts and WhatsApp opens never decrement.
+
+`POST /api/store/:slug/analytics` accepts only client events `store_view`, `product_view`, `add_to_cart`, `checkout_started` and `whatsapp_opened`, plus a generated opaque visitor key and an optional product slug. `order_created` is written only by the atomic order RPC. It rejects PII/arbitrary payloads and applies a database per-visitor/day cap. `GET /api/analytics` returns counts by event type for the seller; raw analytics payloads and customer/order PII are not returned.

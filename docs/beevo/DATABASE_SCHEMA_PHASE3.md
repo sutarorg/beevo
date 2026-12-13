@@ -41,4 +41,8 @@ All security-definer functions use a fixed `search_path`, derive `auth.uid()` an
 
 ## Public visibility
 
-The `is_public_product()` helper requires an eligible published store, product status `published`, active/available product and at least one active/available variant; tracked inventory also requires positive stock. Public RLS policies use that helper. Digital assets have no public policy. Live migration, RLS and Storage acceptance remains pending until Supabase is enabled and a non-production project is configured.
+The `is_public_product()` helper requires an eligible published store, product status `published`, an active, unarchived/available product and at least one active/available variant; tracked inventory also requires positive stock. Public RLS policies use that helper. Digital assets have no public policy. Live migration, RLS and Storage acceptance remains pending until Supabase is enabled and a non-production project is configured.
+
+## Phase 4 boundary
+
+Migration `004_phase4_orders_checkout.sql` consumes the product graph above. It does not change the one-theme storefront rule or add a seller-order payment model. Guest order creation re-reads current product/variant state and writes immutable snapshots into `order_items`; only authenticated seller confirmation can decrement tracked inventory. See `docs/beevo/API_CONTRACTS_PHASE4.md` and `docs/beevo/DATABASE_SCHEMA.md` for the full lifecycle/RLS contract.

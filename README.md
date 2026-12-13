@@ -10,7 +10,7 @@ WhatsApp-first online-store builder for Indian small businesses, independent sel
 
 **Phase 3 — implemented in this branch:** seller product/category management, physical/digital/hybrid products, seller-defined options and bounded variants, private media, inventory history, customer input fields, persisted public catalogue and tenant-scoped APIs. Live Supabase migration/RLS/Storage verification remains pending because the connector is off.
 
-**Next:** Phase 4 — authoritative seller-customer orders, historical snapshots, confirmed-order stock policy and truthful WhatsApp handoff. Razorpay BEEVO subscription activation remains a separate later phase.
+**Phase 4 — implemented in this branch:** public storefront catalogue/product/collection routes, browser-local cart, guest checkout, authoritative order snapshots, seller-confirmation inventory policy, safe order confirmation, seller order management and non-PII funnel analytics. Live Supabase/RLS/concurrency verification remains pending; Razorpay BEEVO subscription activation remains a separate later phase.
 
 ## Quick start
 
@@ -28,7 +28,7 @@ Apply migrations in order to a non-production Supabase project:
 
 ```bash
 supabase db push
-# or apply supabase/migrations/001_initial_schema.sql, 002_phase2_auth_onboarding_rls.sql, then 003_phase3_product_management.sql
+# or apply supabase/migrations/001_initial_schema.sql, 002_phase2_auth_onboarding_rls.sql, 003_phase3_product_management.sql, then 004_phase4_orders_checkout.sql
 ```
 
 Supabase Auth settings must allow these redirect URLs for the configured site:
@@ -41,14 +41,17 @@ Supabase Auth settings must allow these redirect URLs for the configured site:
 
 Public auth pages: `/signup/`, `/login/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/callback/`.
 
-Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`, `/dashboard/products/`, `/dashboard/products/new/`, `/dashboard/products/{id}/`, `/dashboard/categories/`.
+Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`, `/dashboard/products/`, `/dashboard/products/new/`, `/dashboard/products/{id}/`, `/dashboard/categories/`, `/dashboard/orders/`.
 
-API routes use server-side validation and the caller's Supabase cookie session:
+Public storefront pages use one default implementation: `/store/{slug}/`, `/store/{slug}/products/{productSlug}/`, `/store/{slug}/collections/{categorySlug}/`, `/store/{slug}/cart/`, `/store/{slug}/checkout/` and token-protected `/store/{slug}/order-confirmation/{reference}/`.
+
+API routes use server-side validation and the caller's Supabase cookie session where authentication is required:
 
 - `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`
 - `/api/auth/resend-verification`, `/api/auth/forgot-password`, `/api/auth/reset-password`
 - `/api/me`, `/api/profile`, `/api/onboarding`, `/api/onboarding/slug`, `/api/onboarding/logo`
 - `/api/products`, `/api/products/{id}`, publication, categories, options/values, variants, inventory, attributes, input fields, private images and private digital assets
+- `/api/store/{slug}/availability`, `/api/store/{slug}/orders`, `/api/orders`, `/api/orders/{id}`, `/api/store/{slug}/analytics`, `/api/analytics`
 
 The server never accepts a user ID, store ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`; product creation uses `create_product_graph`.
 
@@ -60,7 +63,8 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - `supabase/migrations/001_initial_schema.sql` — Phase 1 schema
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` — Phase 2 columns, trigger, RPCs, RLS and private logo storage
 - `supabase/migrations/003_phase3_product_management.sql` — Phase 3 product graph, RPCs, RLS and private media buckets
-- `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system acceptance boundary
+- `supabase/migrations/004_phase4_orders_checkout.sql` — Phase 4 orders, snapshots, confirmation inventory and analytics RPCs/RLS
+- `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system implementation and acceptance boundary
 - `.env.example` — environment variable names only; never commit real secrets
 
 ## Fixed rules
@@ -73,3 +77,9 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - Product images and digital assets are private in V1; seller responses use short-lived signed URLs. Digital fulfilment remains manual through WhatsApp.
 - Product/customer-input fields are separate from seller-defined purchase options; carts, page views and WhatsApp opens never decrement stock.
 - No fabricated stats, customer counts, endorsements or verified reviews.
+
+## Phase 4 storefront and orders
+
+Phase 4 adds the shared public storefront at `/store/{slug}/`, product details, published collections, browser-local cart, guest checkout, token-protected order confirmation and seller order management at `/dashboard/orders/`. Guest checkout creates a server-authoritative `NEW` order request and a truthful customer-controlled WhatsApp handoff; it does not collect seller-order payments or decrement stock. A seller confirmation is the only stock decrement boundary.
+
+Apply `supabase/migrations/004_phase4_orders_checkout.sql` after migrations 001–003 in an isolated non-production Supabase project. Live RLS, Auth, Storage, inventory concurrency and order acceptance remain pending until Supabase is enabled.
