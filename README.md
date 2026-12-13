@@ -6,9 +6,11 @@ WhatsApp-first online-store builder for Indian small businesses, independent sel
 
 **Phase 1 — complete:** marketing foundation, design system, reference-faithful UI, content and SEO pages.
 
-**Phase 2 — implemented in this branch:** real Supabase Auth with cookie-based SSR, email verification, password recovery/reset, protected routes, resumable seller onboarding, profile updates, one-store ownership, slug validation, lifecycle state and RLS migration. The implementation is ready for a configured non-production Supabase project; this sandbox has no project credentials.
+**Phase 2 — implemented:** real Supabase Auth with cookie-based SSR, email verification, password recovery/reset, protected routes, resumable seller onboarding, profile updates, one-store ownership, slug validation, lifecycle state and RLS migration.
 
-**Next:** Phase 3 — Razorpay subscription checkout and verified payment activation. See `MEMORY.md` and `docs/beevo/ARCHITECTURE.md` for exact dependencies.
+**Phase 3 — implemented in this branch:** seller product/category management, physical/digital/hybrid products, seller-defined options and bounded variants, private media, inventory history, customer input fields, persisted public catalogue and tenant-scoped APIs. Live Supabase migration/RLS/Storage verification remains pending because the connector is off.
+
+**Next:** Phase 4 — authoritative seller-customer orders, historical snapshots, confirmed-order stock policy and truthful WhatsApp handoff. Razorpay BEEVO subscription activation remains a separate later phase.
 
 ## Quick start
 
@@ -26,7 +28,7 @@ Apply migrations in order to a non-production Supabase project:
 
 ```bash
 supabase db push
-# or apply supabase/migrations/001_initial_schema.sql then 002_phase2_auth_onboarding_rls.sql
+# or apply supabase/migrations/001_initial_schema.sql, 002_phase2_auth_onboarding_rls.sql, then 003_phase3_product_management.sql
 ```
 
 Supabase Auth settings must allow these redirect URLs for the configured site:
@@ -35,27 +37,30 @@ Supabase Auth settings must allow these redirect URLs for the configured site:
 - `https://{site-host}/auth/callback/?next=/onboarding/`
 - `https://{site-host}/auth/callback/?next=/reset-password/`
 
-## Phase 2 routes
+## Routes
 
 Public auth pages: `/signup/`, `/login/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/callback/`.
 
-Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`.
+Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`, `/dashboard/products/`, `/dashboard/products/new/`, `/dashboard/products/{id}/`, `/dashboard/categories/`.
 
 API routes use server-side validation and the caller's Supabase cookie session:
 
 - `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`
 - `/api/auth/resend-verification`, `/api/auth/forgot-password`, `/api/auth/reset-password`
 - `/api/me`, `/api/profile`, `/api/onboarding`, `/api/onboarding/slug`, `/api/onboarding/logo`
+- `/api/products`, `/api/products/{id}`, publication, categories, options/values, variants, inventory, attributes, input fields, private images and private digital assets
 
-The server never accepts a user ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`.
+The server never accepts a user ID, store ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`; product creation uses `create_product_graph`.
 
 ## Docs
 
-- `MEMORY.md` — current project state, constraints and Phase 3 dependencies
-- `DEPLOYMENT.md` — hosting and environment notes
+- `MEMORY.md` — current project state, constraints and Phase 4 order requirements
+- `DEPLOYMENT.md` — hosting, migration and environment notes
 - `docs/beevo/` — research, architecture, database, API, security, design, assets and QA
 - `supabase/migrations/001_initial_schema.sql` — Phase 1 schema
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` — Phase 2 columns, trigger, RPCs, RLS and private logo storage
+- `supabase/migrations/003_phase3_product_management.sql` — Phase 3 product graph, RPCs, RLS and private media buckets
+- `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system acceptance boundary
 - `.env.example` — environment variable names only; never commit real secrets
 
 ## Fixed rules
@@ -64,5 +69,7 @@ The server never accepts a user ID or role from the browser. Ownership is resolv
 - Exactly one default storefront theme.
 - Razorpay is for BEEVO subscriptions only, never seller-order payments.
 - WhatsApp order handoff is pre-filled; the customer presses send. Opening WhatsApp is never described as delivered/read.
-- Public storefront data is readable only for explicitly published stores. A store cannot publish through Phase 2 without a verified active subscription.
+- Public storefront data is readable only for an eligible published store and published, available products with a sellable variant. A store cannot publish through the lifecycle RPC without a verified active subscription.
+- Product images and digital assets are private in V1; seller responses use short-lived signed URLs. Digital fulfilment remains manual through WhatsApp.
+- Product/customer-input fields are separate from seller-defined purchase options; carts, page views and WhatsApp opens never decrement stock.
 - No fabricated stats, customer counts, endorsements or verified reviews.

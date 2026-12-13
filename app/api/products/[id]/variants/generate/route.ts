@@ -1,0 +1,29 @@
+import { NextRequest } from "next/server";
+import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
+import { getStoreContext } from "@/lib/server/store";
+import { readProductGraph } from "@/lib/server/products";
+import { MAX_VARIANTS } from "@/lib/products";
+
+type Params = { params: Promise<{ id: string }> };
+export async function POST(request: NextRequest, { params }: Params) {
+  const csrfError = requireSameOrigin(request); if (csrfError) return csrfError;
+  try {
+    const { id } = await params;
+    const context = await getStoreContext();
+    if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
+    if (context.errorCode === "email_not_verified") return jsonError("Verify your email before managing products.", 403, "email_not_verified");
+    if (!context.store) return jsonError("Create your store before managing products.", 404, context.errorCode ?? "store_missing");
+    const { data: product } = await context.supabase.from("products").select("id").eq("id", id).eq("store_id", context.store.id).maybeSingle();
+    if (!product) return jsonError("Product not found.", 404, "product_not_found");
+    const { data: options } = await context.supabase.from("product_options").select("id,product_option_values(id,is_active)").eq("product_id", id).eq("is_active", true);
+    const combinations = (options ?? []).reduce((total: number, option: any) => total * (option.product_option_values?.filter((value: any) => value.is_active).length ?? 0), 1);
+    if ((options?.length ?? 0) > 0 && combinations > MAX_VARIANTS) return jsonError(`Those options would create ${combinations} variants. Use no more than ${MAX_VARIANTS}.`, 400, "variant_limit");
+    const { data: variants, error } = await context.supabase.rpc("generate_product_variants", { p_product_id: id });
+    if (error) return jsonError(error.message, 400, "variant_generation_failed");
+    return jsonOk({ variants });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured");
+    console.error("variant generation failed", error);
+    return jsonError("We could not generate variants.", 500, "variant_generation_failed");
+  }
+}

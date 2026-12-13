@@ -1,0 +1,23 @@
+import { NextRequest } from "next/server";
+import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
+import { getStoreContext } from "@/lib/server/store";
+
+type Params = { params: Promise<{ id: string; assetId: string }> };
+export async function DELETE(request: NextRequest, { params }: Params) {
+  const csrfError = requireSameOrigin(request); if (csrfError) return csrfError;
+  try {
+    const { id, assetId } = await params; const context = await getStoreContext();
+    if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
+    if (context.errorCode === "email_not_verified") return jsonError("Verify your email before managing digital assets.", 403, "email_not_verified");
+    if (!context.store) return jsonError("Create your store first.", 404, context.errorCode ?? "store_missing");
+    const { data: product } = await context.supabase.from("products").select("id").eq("id", id).eq("store_id", context.store.id).maybeSingle();
+    if (!product) return jsonError("Product not found.", 404, "product_not_found");
+    const { data: asset } = await context.supabase.from("digital_assets").select("*").eq("id", assetId).eq("product_id", id).maybeSingle();
+    if (!asset) return jsonError("Digital asset not found.", 404, "digital_asset_not_found");
+    const { error: metadataError } = await context.supabase.from("digital_assets").update({ is_active: false }).eq("id", assetId).eq("product_id", id);
+    if (metadataError) return jsonError("We could not archive the digital asset metadata.", 400, "digital_asset_archive_failed");
+    const { error: storageError } = await context.supabase.storage.from(asset.storage_bucket).remove([asset.storage_path]);
+    if (storageError) console.error("digital asset storage cleanup failed", storageError);
+    return jsonOk({ ok: true, deleted: true, storageCleanupPending: Boolean(storageError) });
+  } catch (error) { console.error("digital asset DELETE failed", error); return jsonError("We could not remove that digital asset.", 500, "digital_asset_delete_failed"); }
+}

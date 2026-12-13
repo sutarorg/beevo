@@ -81,7 +81,7 @@ Requires Auth. Returns the current user email/verification state, the caller's p
 
 Request fields are the camel-case form fields: `businessName`, `businessCategory`, `contactPerson`, `storeName`, `slug`, `storeDescription`, `whatsappNumber`, `contactEmail`, `contactPhone`, `firstProduct`, `selectedPlanId`, `currentStep`. Use `action: "draft"` (default). The row is upserted under the server-derived `auth.uid()`.
 
-`firstProduct` is either `null` or `{ "product_type": "physical"|"digital", "name": "…", "description": "…", "price": "799" }`. Prices are converted to integer paise server-side.
+`firstProduct` is either `null` or `{ "product_type": "physical"|"digital"|"hybrid", "name": "…", "description": "…", "price": "799" }`. Prices are converted to integer paise server-side.
 
 Success: `{ "ok": true, "saved": true, "currentStep": 2 }`.
 
@@ -117,7 +117,25 @@ Request `{ "status": "paused" }` (or another allowed lifecycle state). The serve
 
 ## Later phase contracts
 
-- `POST /api/subscriptions/checkout` (Phase 3): accepts only a plan ID, reads amount from `subscription_plans`, creates Razorpay order server-side.
-- `POST /api/webhooks/razorpay` (Phase 3): verifies signature, deduplicates event ID and activates/extends `store_subscriptions`.
-- `POST /s/[slug]/orders` (Phase 4): validates current active product/variant/price and creates order + pre-filled WhatsApp URL; customer presses send.
-- Catalogue CRUD (Phase 4): authenticated member-only `/api/products`, `/api/categories`, options/variants, all RLS-scoped.
+- `POST /api/subscriptions/checkout` (later subscription phase): accepts only a plan ID, reads amount from `subscription_plans`, creates a Razorpay order server-side.
+- `POST /api/webhooks/razorpay` (later subscription phase): verifies signature, deduplicates event ID and activates/extends `store_subscriptions`.
+- `POST /s/[slug]/orders` (Phase 4): validates current eligible product/variant/input selections and creates order + truthful pre-filled WhatsApp URL; customer presses send. It must re-read authoritative prices and write order snapshots before any confirmed-order stock policy is applied.
+- Razorpay subscription endpoints remain separate from seller-customer orders and are only for BEEVO plans.
+
+## Phase 3 product-management contracts
+
+All mutation routes require same-origin cookies, resolve the caller's store server-side and rely on RLS. Product/category IDs are path references, not ownership authority.
+
+| Route | Contract |
+|---|---|
+| `GET/POST /api/products` | Seller graph list or atomic create. Create accepts `physical`, `digital`, or `hybrid`; store-scoped slug; description/category; integer paise price; optional compare-at/SKU; availability/inventory tracking; relational options and informational attributes. New products are drafts. |
+| `GET/PATCH/DELETE /api/products/:id` | Tenant-scoped graph read/update or soft archive. Delete never removes historical product rows. |
+| `PATCH /api/products/:id/publication` | `draft`, `published`, or `archived`; publication is database-gated and public visibility additionally requires an eligible store and sellable variant. |
+| `GET/POST/PATCH /api/categories` and `PATCH/DELETE /api/categories/:id` | Store-scoped category CRUD, slug conflict handling, publication/archive status and soft archive. `PATCH /api/categories/reorder` uses an atomic ordered ID list. |
+| `GET/POST/PATCH/DELETE /api/products/:id/images` | Multipart byte-sniffed private image upload/list/reorder, plus signed seller URLs. `/images/:imageId` supports primary selection, replacement and removal. |
+| `GET/POST/DELETE /api/products/:id/digital-assets` | Private digital asset upload/list/removal, signed seller URLs, 50 MB byte/content limit; V1 fulfilment remains manual. |
+| `/api/products/:id/options` and `/options/:optionId/values` | Seller-defined option/value CRUD/archive, case-insensitive duplicate rejection and Cartesian-product limit. |
+| `/api/products/:id/variants*` | Valid combination generation, variant price/SKU/availability/image updates, atomic inventory adjustments and immutable history reads. |
+| `/api/products/:id/attributes` and `/input-fields` | Informational attribute replacement and separate customer-input field management; neither changes variant combinations. |
+
+Prices are bounded integer paise only. Browser-declared MIME types, filenames, user IDs, store IDs, roles, prices and stock are not authoritative.

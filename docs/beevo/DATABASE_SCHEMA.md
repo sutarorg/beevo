@@ -4,8 +4,9 @@
 
 - `supabase/migrations/001_initial_schema.sql` creates the Phase 1 tables and enables RLS.
 - `supabase/migrations/002_phase2_auth_onboarding_rls.sql` adds Auth/profile trigger, onboarding drafts, store lifecycle/contact fields, ownership constraints, atomic RPCs, policies and private `store-assets` Storage.
+- `supabase/migrations/003_phase3_product_management.sql` adds product/category fields, seller-defined options and variants, private product/digital Storage buckets, secure RPCs, inventory history, customer-input fields, order snapshots and Phase 3 RLS.
 
-Apply both in order to a non-production Supabase project before running live auth tests. The repository does not contain a project URL or credentials.
+Apply all three in order to a non-production Supabase project before running live auth/product/storage tests. The repository does not contain a project URL or credentials.
 
 ## Phase 2 tables and additions
 
@@ -18,7 +19,7 @@ Apply both in order to a non-production Supabase project before running live aut
 | `storefront_settings` | Store settings | `store_id` primary key; currency/announcement; no theme selection column |
 | `onboarding_drafts` | Resumable setup state | `user_id` primary key; private RLS; does not grant store access |
 | `subscription_plans` | Fixed BEEVO plan catalogue | public read only; `monthly=29900`, `quarterly=79900`, `annual=249900` |
-| `store_subscriptions` | Subscription periods | member read only; no client writes; Phase 3 verified webhook writes |
+| `store_subscriptions` | Subscription periods | member read only; no client writes; later verified webhook writes |
 | `storage.objects` / `store-assets` | Private seller logos | first path segment must be a store the caller belongs to; image upload route enforces type/size |
 
 The catalogue, customers, orders, analytics and payment tables from migration 001 remain in place. Their Phase 2 policies are installed even though their dashboard/order UI is later-phase work.
@@ -53,7 +54,7 @@ It accepts no owner/user ID and does not touch `store_subscriptions`.
 
 ### `transition_store_lifecycle(store_id, next_status)`
 
-Owner-only RPC. It rejects invalid transitions and rejects `published` unless a verified active subscription has a future `current_period_end`. `suspended` can only be cleared by support/server operations. Phase 3 will call this after payment verification and expiry handling.
+Owner-only RPC. It rejects invalid transitions and rejects `published` unless a verified active subscription has a future `current_period_end`. `suspended` can only be cleared by support/server operations. Product publication remains a separate catalogue status and still requires an eligible published store for public visibility.
 
 ## RLS policy model
 
@@ -70,4 +71,4 @@ The `is_store_member()` and `is_store_owner()` helper functions are `SECURITY DE
 
 ## Future schema dependencies
 
-Phase 3 needs `store_subscriptions`, `subscription_payments` and `payment_webhook_events` exactly as created in migration 001. It must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model. Phase 4 can add order/public catalogue operations using the already-scoped `store_id` and policies.
+The fixed BEEVO subscription tables remain the payment boundary for the later Razorpay phase. That phase must add verified Razorpay state transitions and idempotent webhook processing, not a second payment model. Phase 4 can add order/public checkout operations using the already-scoped `store_id`, catalogue visibility and order snapshot columns.
