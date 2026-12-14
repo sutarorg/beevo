@@ -15,8 +15,8 @@
 
 ### P0 — no live database/data-plane acceptance
 
-- **Reproduction:** `npm test` reports 10 skipped integration tests without configured isolated Supabase values. The connected Supabase app is off.
-- **Required fix:** apply migrations 001–007 to a disposable project; run two-seller Auth, onboarding, RLS, Storage, publication, image-delivery, order snapshot, inventory lock and tenant-isolation tests.
+- **Reproduction:** `npm test` reports 11 skipped integration tests without configured isolated Supabase values. The connected Supabase app is off.
+- **Required fix:** apply migrations 001–008 to a disposable project; run two-seller Auth, onboarding, RLS, Storage, publication, image-delivery, order snapshot, inventory lock and tenant-isolation tests.
 - **Launch impact:** cannot prove the database accepted the new RPC, private bucket policies, security-definer grants, lifecycle gates or concurrency guarantees.
 
 ### P1 — no required desktop/mobile browser acceptance
@@ -39,7 +39,7 @@
 
 ### P2 — warning debt
 
-- **Reproduction:** `npm run lint` exits 0 with 70 warnings.
+- **Reproduction:** `npm run lint` exits 0 with 71 warnings.
 - **Required fix:** narrow Supabase response types, refactor data-loading effects/router navigation/time calculation and review remaining image warnings.
 - **Launch impact:** no immediate known security failure, but warning debt increases regression and maintenance risk.
 

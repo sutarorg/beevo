@@ -9,9 +9,9 @@
 | Matrix item | Command/evidence | Status |
 |---|---|---|
 | TypeScript | `npm run typecheck` | **Passed** |
-| Unit + integration runner | `npm test` | **Passed: 33**; **Skipped: 10 required live integration tests** |
+| Unit + integration runner | `npm test` | **Passed: 70**; **Skipped: 11 required live integration tests** |
 | Production build | `npm run build` | **Passed: 54 generated routes** |
-| ESLint | `npm run lint` | **Passed with 0 errors / 70 warnings** |
+| ESLint | `npm run lint` | **Passed with 0 errors / 71 warnings** |
 | Dependency audit | `npm audit --audit-level=high`; production-only audit | **Passed: 0 vulnerabilities** |
 | HTTP route smoke | `next start` bound to `0.0.0.0` | **Passed locally**: public/auth/legal 200, unknown route 404, robots/sitemap 200 |
 | Error envelope | API/image failure request | **Passed locally**: safe message, request ID, no-store response |

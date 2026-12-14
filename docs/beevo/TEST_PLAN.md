@@ -60,7 +60,7 @@ Review generated route output, `git diff --check`, response headers, browser ico
 
 ## Live Supabase/RLS/Storage/concurrency plan
 
-- Apply migrations 001–007 in filename order in an isolated project and record SQL/editor result.
+- Apply migrations 001–008 in filename order in an isolated project and record SQL/editor result.
 - Verify RLS is enabled on private tables and `product-media`, `digital-assets` and `store-assets` buckets remain non-public.
 - Run anonymous, Seller A and Seller B reads/writes for profiles, stores, drafts, categories, products, options, variants, attributes, input fields, images, digital assets, customers, orders, subscriptions, outbox, analytics and audit rows.
 - Verify `get_public_product_images` returns metadata only for `is_public_product` rows, cannot be used to enumerate unpublished/expired/cross-tenant images, and never returns `storage_path`.

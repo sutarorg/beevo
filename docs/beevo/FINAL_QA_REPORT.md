@@ -1,21 +1,21 @@
 # BEEVO final QA report
 
 **Date:** 2026-12-13 UTC
-**Branch:** `arena/c6ba1d37-beevo`
+**Branch:** `arena/050396b5-beevo`
 **Decision:** **RELEASE CANDIDATE — BLOCKED**
 
 ## Executive summary
 
-The source review found and fixed the public seller-image, missing root error-boundary, missing browser identity and weak diagnostic-contract gaps. The local production build and automated unit gates are green. This is not production approval: the required isolated Supabase/RLS/Storage/Auth/concurrency checks, Razorpay test-mode/Resend/jobs/admin checks, Vercel preview and desktop/mobile Playwright suites could not run in this sandbox.
+The source review found and fixed the onboarding state-machine, draft-merge/privilege, slug-availability, diagnostic-contract, public seller-image, missing root error-boundary and browser-identity gaps. The local production build and automated unit gates are green. This is not production approval: the required isolated Supabase/RLS/Storage/Auth/concurrency checks, Razorpay test-mode/Resend/jobs/admin checks, Vercel preview and desktop/mobile Playwright suites could not run in this sandbox.
 
 ## Local results
 
 | Test | Result |
 |---|---|
 | `npm run typecheck` | **Passed** |
-| `npm test` | **Passed: 33**; **Skipped: 10** live integration tests due absent isolated Supabase configuration |
+| `npm test` | **Passed: 70**; **Skipped: 11** live integration tests due absent isolated Supabase configuration |
 | `npm run build` | **Passed**; 54 routes |
-| `npm run lint` | **Passed** with 0 errors and 70 warnings |
+| `npm run lint` | **Passed** with 0 errors and 71 warnings |
 | `npm audit --audit-level=high` | **Passed**; 0 vulnerabilities |
 | `npm audit --omit=dev --audit-level=high` | **Passed**; 0 vulnerabilities |
 | Local production HTTP smoke | **Passed** for public/auth/legal routes, 404, robots, sitemap, favicon/icons and manifest |
@@ -34,7 +34,7 @@ The source review found and fixed the public seller-image, missing root error-bo
 
 ## Blocked mandatory gates
 
-1. Apply migrations 001–007 to a disposable Supabase project and run the two-seller RLS/Storage/Auth/publication/image/order/inventory/concurrency matrix.
+1. Apply migrations 001–008 to a disposable Supabase project and run the two-seller RLS/Storage/Auth/publication/image/order/inventory/concurrency matrix.
 2. Install Playwright Chromium and run desktop plus mobile specs, including all flows listed in `TEST_PLAN.md`.
 3. Exercise Razorpay test mode, webhook idempotency, subscription expiry/reconciliation, Resend outbox/retry, protected cron, admin bootstrap/intervention and audit.
 4. Deploy an isolated preview and verify host/origin, callback URLs, static assets, metadata, image route, security headers and 404/500 recovery.

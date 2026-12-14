@@ -72,6 +72,8 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - `supabase/migrations/005_phase5_platform_business_systems.sql` — subscriptions, Razorpay boundaries, admin/audit, outbox, jobs and analytics
 - `supabase/migrations/006_phase6_final_hardening.sql` — cross-table integrity and fixed-plan catalogue guards
 - `supabase/migrations/007_public_product_image_delivery.sql` — metadata-only eligible image RPC; private Storage remains private
+- `supabase/migrations/008_onboarding_integrity_repair.sql` — additive onboarding schema, RLS, privilege and PostgREST-cache repair
+- `docs/beevo/ONBOARDING_DIAGNOSTICS.sql` — read-only live onboarding schema, policy, privilege and migration checks
 - `docs/beevo/DATABASE_SCHEMA_PHASE6.md` — Phase 6 guard rationale and live verification steps
 - `docs/beevo/DATABASE_SCHEMA_PHASE7.md` — private eligible public-image RPC and server delivery boundary
 - `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system implementation and acceptance boundary
@@ -104,4 +106,4 @@ Phase 4 adds the shared public storefront at `/store/{slug}/`, product details, 
 
 Phase 5 adds a separate verified subscription boundary for the BEEVO merchant account. The server reads one of the three fixed plan prices, verifies Razorpay order/payment/signature/provider state, settles through a protected database function, and supports webhook reconciliation, expiry, admin intervention, contact outbox and protected jobs. No seller-customer payment is introduced.
 
-Apply migrations 001–007 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage/image delivery, inventory concurrency, provider, email, cron, browser and deployment acceptance remain pending until those resources are enabled and the release matrix passes.
+Apply migrations 001–008 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage/image delivery, inventory concurrency, provider, email, cron, browser and deployment acceptance remain pending until those resources are enabled and the release matrix passes.
