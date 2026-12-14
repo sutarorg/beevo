@@ -43,6 +43,8 @@ describe("GET /api/onboarding/", () => {
       draft,
       store: null,
     });
+    expect(draftQuery.select).toHaveBeenCalledWith("*");
+    expect(draftQuery.limit).toHaveBeenCalledWith(1);
     expect(storeQuery.select).toHaveBeenCalledWith("id");
     expect(storeQuery.limit).toHaveBeenCalledWith(1);
   });
