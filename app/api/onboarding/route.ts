@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
+import { logServerError, requestIdFrom } from "@/lib/observability";
 import { cleanText, InputError, normalizeIndianPhone, slugifyStoreName, validateCategory, validateEmail, validateFirstProduct, validatePlanId, validateStoreSlug } from "@/lib/validation";
 
 type DraftField =
@@ -16,7 +17,10 @@ async function getAuthenticatedClient() {
 }
 
 async function getExistingStore(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
-  const { data, error } = await supabase.from("stores").select("id,name,slug,business_name,business_category,contact_person,contact_email,contact_phone,description,logo_path,whatsapp_number,selected_plan_id,lifecycle_status,is_published,onboarding_completed_at,created_at,updated_at").eq("owner_id", userId).maybeSingle();
+  // Onboarding only needs an existence check. Keeping this projection to the
+  // stable primary key avoids failing the first page load on optional store
+  // columns when a project is rolling through migrations or has older data.
+  const { data, error } = await supabase.from("stores").select("id").eq("owner_id", userId).limit(1).maybeSingle();
   if (error) throw error;
   return data;
 }
@@ -67,25 +71,29 @@ function mergedValue(body: Record<string, unknown>, draft: Record<string, unknow
   return bodyKey && body[bodyKey] !== undefined ? body[bodyKey] : draft?.[key];
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const requestId = requestIdFrom(request);
   try {
     const { supabase, user, error } = await getAuthenticatedClient();
-    if (error || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated");
-    if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified");
+    if (error || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated", undefined, requestId);
+    if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified", undefined, requestId);
     const [{ data: draft, error: draftError }, store] = await Promise.all([
       supabase.from("onboarding_drafts").select("business_name,business_category,contact_person,store_name,slug,store_description,whatsapp_number,business_contact_email,business_contact_phone,product_type,product_name,product_description,product_price_paise,selected_plan_id,current_step,created_at,updated_at").eq("user_id", user.id).maybeSingle(),
       getExistingStore(supabase, user.id),
     ]);
-    if (draftError) return jsonError("We could not load your saved onboarding progress.", 500, "onboarding_read_failed");
+    if (draftError) {
+      logServerError("onboarding_draft_read_failed", requestId, draftError);
+      return jsonError("We could not load your saved onboarding progress.", 500, "onboarding_read_failed", undefined, requestId);
+    }
     return jsonOk({
       user: { email: user.email ?? null, emailConfirmedAt: user.email_confirmed_at ?? null },
       draft,
       store,
     });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured");
-    console.error("onboarding GET failed", error);
-    return jsonError("Something went wrong while loading onboarding.", 500, "onboarding_read_failed");
+    if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured", undefined, requestId);
+    logServerError("onboarding_get_failed", requestId, error);
+    return jsonError("Something went wrong while loading onboarding.", 500, "onboarding_read_failed", undefined, requestId);
   }
 }
 
