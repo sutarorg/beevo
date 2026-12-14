@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PLANS } from "@/lib/site";
 import { formatINR } from "@/lib/format";
 import { IconCheck, IconClock, IconPackage, IconReceipt, IconShield, IconStore, IconUsers, IconZap } from "@/components/Icons";
@@ -20,8 +21,12 @@ type Overview = {
 const tabs = ["overview", "stores", "content", "payments", "support", "system"] as const;
 
 export default function AdminWorkspace() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const initialTab = tabs.includes(requestedTab as (typeof tabs)[number]) ? requestedTab as (typeof tabs)[number] : "overview";
   const [data, setData] = useState<Overview | null>(null);
-  const [tab, setTab] = useState<(typeof tabs)[number]>("overview");
+  const tab = tabs.includes(requestedTab as (typeof tabs)[number]) ? requestedTab as (typeof tabs)[number] : initialTab;
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -41,6 +46,9 @@ export default function AdminWorkspace() {
     } finally { setLoading(false); }
   }
   useEffect(() => { void load(); }, []);
+  function selectTab(nextTab: (typeof tabs)[number]) {
+    router.replace(nextTab === "overview" ? "/admin/" : `/admin/?tab=${nextTab}`, { scroll: false });
+  }
 
   async function intervene(event: React.FormEvent) {
     event.preventDefault();
@@ -63,7 +71,7 @@ export default function AdminWorkspace() {
   return <div className="admin-workspace">
     <div className="workspace-head"><div><span className="eyebrow"><IconShield /> Protected operations</span><h1 className="h-lg" style={{ marginTop: 14 }}>Super-admin console</h1><p className="lead">Merchant, store, subscription, payment, support, content and system views. No impersonation is available.</p></div><button className="btn btn-ghost" type="button" onClick={() => void load()}><IconClock /> Refresh</button></div>
     {message && <div className="form-message success" role="status"><IconCheck /> {message}</div>}
-    <nav className="admin-tabs" aria-label="Admin views">{tabs.map((item) => <button type="button" key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+    <nav className="admin-tabs" aria-label="Admin views">{tabs.map((item) => <button type="button" key={item} className={tab === item ? "active" : ""} onClick={() => selectTab(item)}>{item}</button>)}</nav>
     {tab === "overview" && <><div className="admin-metric-grid">{[["merchants", "Merchants", IconUsers], ["stores", "Stores", IconStore], ["products", "Catalogue records", IconPackage], ["activeSubscriptions", "Active subscriptions", IconShield], ["payments", "Payment attempts", IconReceipt], ["contacts", "Support submissions", IconZap], ["analyticsEvents", "Real analytics events", IconCheck]].map(([key, label, Icon]) => <article className="card admin-metric" key={String(key)}><Icon /><strong>{count(String(key))}</strong><span>{String(label)}</span></article>)}</div><section className="admin-intervention card"><div><span className="eyebrow"><IconShield /> Audited intervention</span><h2 className="h-md" style={{ marginTop: 8 }}>Change one store with a reason</h2><p>Actions are server-authorized, bounded and appended to the audit log. This console cannot sign in as a seller or view their session.</p></div><form className="admin-action-form" onSubmit={intervene}><label>Store<select value={selectedStore} onChange={(event) => setSelectedStore(event.target.value)} required><option value="">Choose a store</option>{data.stores.map((store) => <option value={store.id} key={store.id}>{store.name} · {store.slug}</option>)}</select></label><label>Action<select value={action} onChange={(event) => setAction(event.target.value)}><option value="unpublished">Make private</option><option value="paused">Pause store</option><option value="suspended">Suspend store</option><option value="published">Restore public access</option><option value="extend_subscription">Grant one fixed term</option></select></label>{action === "extend_subscription" && <label>Term<select value={plan} onChange={(event) => setPlan(event.target.value)}>{PLANS.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.priceLabel}</option>)}</select></label>}<label>Reason<textarea value={reason} onChange={(event) => setReason(event.target.value)} minLength={5} maxLength={500} rows={3} required placeholder="Required for the append-only audit record" /></label><button className="btn btn-dark" type="submit">Apply audited action</button></form></section></>}
     {tab === "stores" && <section className="admin-table-section"><h2 className="h-md">Merchant and store view</h2><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Store</th><th>Owner ID</th><th>Lifecycle</th><th>Plan intent</th><th>Created</th></tr></thead><tbody>{data.stores.map((store) => <tr key={store.id}><td><strong>{store.name}</strong><small>{store.slug}</small></td><td><code>{store.owner_id}</code></td><td><span className={`status status-${store.lifecycle_status}`}>{store.lifecycle_status}</span></td><td>{store.selected_plan_id ?? "—"}</td><td>{new Date(store.created_at).toLocaleDateString("en-IN")}</td></tr>)}</tbody></table></div></section>}
     {tab === "content" && <section className="admin-table-section"><h2 className="h-md">Content and catalogue view</h2><p className="note">Operational catalogue records only. Product data stays scoped to the selected merchant in seller views; this table does not expose customer order content.</p><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Product</th><th>Store ID</th><th>Publication</th><th>Available</th><th>Created</th></tr></thead><tbody>{data.products.map((product) => <tr key={product.id}><td>{product.name}</td><td><code>{product.store_id}</code></td><td>{product.publication_status}</td><td>{product.available ? "Yes" : "No"}</td><td>{new Date(product.created_at).toLocaleDateString("en-IN")}</td></tr>)}</tbody></table></div></section>}
