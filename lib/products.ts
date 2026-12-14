@@ -32,3 +32,7 @@ export const MAX_VARIANTS = 256;
 export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 export const MAX_PRODUCT_IMAGES = 20;
 export const MAX_DIGITAL_ASSET_BYTES = 50 * 1024 * 1024;
+// Video assets are kept bounded for the server upload path. Larger media can
+// be added through a future multipart/presigned-upload flow without changing
+// the metadata model.
+export const MAX_VIDEO_BYTES = 500 * 1024 * 1024;

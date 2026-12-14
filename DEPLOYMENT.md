@@ -1,6 +1,6 @@
 # BEEVO — deployment and release runbook
 
-BEEVO is a Next.js application with Supabase Auth/Postgres/Storage and a separate Razorpay subscription boundary. Use an isolated non-production project for every first migration, provider, email and cron test. The connected Supabase and Vercel apps are off for this branch; no live deployment or migration has been run from this sandbox.
+BEEVO is a Next.js application with Supabase Auth/Postgres, a private media layer (Cloudflare R2 for new uploads with a legacy Supabase Storage fallback) and a separate Razorpay subscription boundary. Use an isolated non-production project for every first migration, provider, email and cron test. The connected Supabase and Vercel apps are off for this branch; no live deployment or migration has been run from this sandbox.
 
 ## 1. Build and host
 
@@ -23,6 +23,7 @@ Required server-only variables for the enabled features:
 - `RESEND_API_KEY`, `EMAIL_FROM`, `CONTACT_RECIPIENT`, and `CONTACT_RATE_LIMIT_SECRET` for the contact outbox.
 - `JOB_RUNNER_TOKEN` or `CRON_SECRET` for the protected job endpoint.
 - `ADMIN_BOOTSTRAP_TOKEN` for the one-time first-admin bootstrap.
+- `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET_NAME` to send new logos, product images and digital image/video assets to private Cloudflare R2. Leave all four unset only when the legacy Supabase Storage buckets are intentionally used.
 
 ## 2. Apply the database migrations
 
@@ -36,8 +37,9 @@ In a disposable/non-production Supabase project, apply these files in filename o
 6. `supabase/migrations/006_phase6_final_hardening.sql`
 7. `supabase/migrations/007_public_product_image_delivery.sql`
 8. `supabase/migrations/008_onboarding_integrity_repair.sql`
+9. `supabase/migrations/009_r2_logo_and_slug_lifecycle.sql`
 
-Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards. Migration 007 adds the metadata-only eligible-image RPC; it does not make Storage public. Migration 008 is an additive onboarding repair: it verifies/reconstructs the draft shape, owner-only policies, authenticated table grants and PostgREST schema notification without deleting data. The server-only image delivery route additionally requires `SUPABASE_SERVICE_ROLE_KEY`. Do not put that key in a `NEXT_PUBLIC_` variable.
+Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards. Migration 007 adds the metadata-only eligible-image RPC; it does not make Storage public. Migration 008 is an additive onboarding repair: it verifies/reconstructs the draft shape, owner-only policies, authenticated table grants and PostgREST schema notification without deleting data. Migration 009 grants the authenticated owner the missing store update privilege required for logo persistence, records the logo backend, accepts R2 media metadata and treats the current seller's unpaid store slug as available until an active subscription exists. The server-only image delivery route additionally requires `SUPABASE_SERVICE_ROLE_KEY`; R2 requires all four `R2_*` variables and keeps the physical bucket private. Do not put either server-only credential set in a `NEXT_PUBLIC_` variable.
 
 After application, record:
 
@@ -60,7 +62,7 @@ Set the production Site URL and allow the exact callback paths:
 
 Add equivalent Vercel preview callback URLs only for preview testing. Enable email verification and password recovery with a verified sender/SMTP configuration. Verify that recovery links create the expected callback session and that no external `next` path is accepted.
 
-Confirm private `store-assets`, `product-media` and `digital-assets` buckets. Test upload byte-signature checks, size/dimension limits, path scoping, seller signed URL expiry, replacement/deletion cleanup and anonymous denial. Public seller images are delivered only through `/api/storefront/images/{imageId}/`: migration 007 returns metadata without Storage paths, and the server-only route re-checks `is_public_product` before downloading from the private bucket. Verify in an isolated project that direct anonymous Storage reads remain denied and that draft, expired, unavailable and cross-tenant image IDs return a generic denial. Do not make digital assets public.
+Confirm private legacy `store-assets`, `product-media` and `digital-assets` buckets if fallback storage is enabled. For R2, create one private bucket and configure the four `R2_*` variables; the application stores the logical `r2-media` value and uses server-side R2 uploads, signed seller URLs and eligibility-checked image streaming. Test upload byte-signature checks, image/video size limits, path scoping, seller signed URL expiry, replacement/deletion cleanup and anonymous denial. Public seller images are delivered only through `/api/storefront/images/{imageId}/`: migration 007 returns metadata without object paths, and the server-only route re-checks `is_public_product` before reading either backend. Verify in an isolated project that direct anonymous Storage/R2 reads remain denied and that draft, expired, unavailable and cross-tenant image IDs return a generic denial. Do not make digital assets or R2 credentials public.
 
 ## 4. Configure Razorpay and email in test mode
 

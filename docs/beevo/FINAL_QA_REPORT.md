@@ -13,9 +13,9 @@ The source review found and fixed the onboarding state-machine, draft-merge/priv
 | Test | Result |
 |---|---|
 | `npm run typecheck` | **Passed** |
-| `npm test` | **Passed: 70**; **Skipped: 11** live integration tests due absent isolated Supabase configuration |
+| `npm test` | **Passed: 75**; **Skipped: 11** live integration tests due absent isolated Supabase configuration |
 | `npm run build` | **Passed**; 54 routes |
-| `npm run lint` | **Passed** with 0 errors and 71 warnings |
+| `npm run lint` | **Passed** with 0 errors and 72 warnings |
 | `npm audit --audit-level=high` | **Passed**; 0 vulnerabilities |
 | `npm audit --omit=dev --audit-level=high` | **Passed**; 0 vulnerabilities |
 | Local production HTTP smoke | **Passed** for public/auth/legal routes, 404, robots, sitemap, favicon/icons and manifest |
@@ -34,7 +34,7 @@ The source review found and fixed the onboarding state-machine, draft-merge/priv
 
 ## Blocked mandatory gates
 
-1. Apply migrations 001–008 to a disposable Supabase project and run the two-seller RLS/Storage/Auth/publication/image/order/inventory/concurrency matrix.
+1. Apply migrations 001–009 to a disposable Supabase project and run the two-seller RLS/Storage/Auth/publication/image/order/inventory/concurrency matrix.
 2. Install Playwright Chromium and run desktop plus mobile specs, including all flows listed in `TEST_PLAN.md`.
 3. Exercise Razorpay test mode, webhook idempotency, subscription expiry/reconciliation, Resend outbox/retry, protected cron, admin bootstrap/intervention and audit.
 4. Deploy an isolated preview and verify host/origin, callback URLs, static assets, metadata, image route, security headers and 404/500 recovery.
