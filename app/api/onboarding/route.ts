@@ -18,11 +18,15 @@ async function getAuthenticatedClient() {
 
 async function getExistingStore(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
   // Onboarding only needs an existence check. Keeping this projection to the
-  // stable primary key avoids failing the first page load on optional store
-  // columns when a project is rolling through migrations or has older data.
-  const { data, error } = await supabase.from("stores").select("id").eq("owner_id", userId).limit(1).maybeSingle();
-  if (error) throw error;
-  return data;
+  // stable primary key avoids optional store-column mismatches. A failed
+  // existence check must not prevent a seller from resuming a valid draft;
+  // the completion RPC remains the authoritative one-store guard.
+  try {
+    const { data, error } = await supabase.from("stores").select("id").eq("owner_id", userId).limit(1).maybeSingle();
+    return { data, error };
+  } catch (error) {
+    return { data: null, error };
+  }
 }
 
 function pickDraft(body: Record<string, unknown>): Partial<DraftRecord> {
@@ -77,7 +81,7 @@ export async function GET(request: NextRequest) {
     const { supabase, user, error } = await getAuthenticatedClient();
     if (error || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated", undefined, requestId);
     if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified", undefined, requestId);
-    const [{ data: draft, error: draftError }, store] = await Promise.all([
+    const [{ data: draft, error: draftError }, storeLookup] = await Promise.all([
       supabase.from("onboarding_drafts").select("business_name,business_category,contact_person,store_name,slug,store_description,whatsapp_number,business_contact_email,business_contact_phone,product_type,product_name,product_description,product_price_paise,selected_plan_id,current_step,created_at,updated_at").eq("user_id", user.id).maybeSingle(),
       getExistingStore(supabase, user.id),
     ]);
@@ -85,10 +89,13 @@ export async function GET(request: NextRequest) {
       logServerError("onboarding_draft_read_failed", requestId, draftError);
       return jsonError("We could not load your saved onboarding progress.", 500, "onboarding_read_failed", undefined, requestId);
     }
+    if (storeLookup.error) logServerError("onboarding_store_lookup_failed", requestId, storeLookup.error);
     return jsonOk({
       user: { email: user.email ?? null, emailConfirmedAt: user.email_confirmed_at ?? null },
       draft,
-      store,
+      // Store lookup is only a redirect convenience. Do not turn a stale
+      // store projection/RLS issue into a page-level onboarding failure.
+      store: storeLookup.data,
     });
   } catch (error) {
     if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured", undefined, requestId);
@@ -98,14 +105,16 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const requestId = requestIdFrom(request);
   const csrfError = requireSameOrigin(request);
   if (csrfError) return csrfError;
   try {
     const body = await request.json() as Record<string, unknown>;
     const { supabase, user, error: authError } = await getAuthenticatedClient();
-    if (authError || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated");
-    if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified");
-    const existingStore = await getExistingStore(supabase, user.id);
+    if (authError || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated", undefined, requestId);
+    if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified", undefined, requestId);
+    const { data: existingStore, error: storeLookupError } = await getExistingStore(supabase, user.id);
+    if (storeLookupError) logServerError("onboarding_store_lookup_failed", requestId, storeLookupError);
     if (existingStore) return jsonOk({ ok: true, existing: true, store: existingStore, redirect: "/dashboard/" });
 
     const draftPatch = pickDraft(body);
