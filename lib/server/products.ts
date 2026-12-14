@@ -1,3 +1,5 @@
+import { createSignedMediaUrl } from "@/lib/server/media-storage";
+
 type SupabaseLike = Awaited<ReturnType<typeof import("@/lib/supabase/server").createClient>>;
 
 async function readRows(client: SupabaseLike, table: string, query: (builder: any) => any) {
@@ -29,7 +31,15 @@ export async function readProductGraph(supabase: SupabaseLike, storeId: string, 
   ]);
   const categoryMap = new Map(categories.map((c: any) => [c.id, c]));
   const imageMap = new Map<string, any[]>();
-  for (const image of images) imageMap.set(image.product_id, [...(imageMap.get(image.product_id) ?? []), image]);
+  const sellerImages = await Promise.all(images.map(async (image: any) => {
+    let signedUrl: string | null = null;
+    try { signedUrl = await createSignedMediaUrl(supabase, image.storage_bucket, image.storage_path, 900); } catch { /* storage can be unavailable while catalogue metadata remains readable */ }
+    const publicImage = { ...image, signed_url: signedUrl };
+    delete publicImage.storage_path;
+    delete publicImage.storage_bucket;
+    return publicImage;
+  }));
+  for (const image of sellerImages) imageMap.set(image.product_id, [...(imageMap.get(image.product_id) ?? []), image]);
   const optionMap = new Map<string, any[]>();
   for (const option of options) optionMap.set(option.product_id, [...(optionMap.get(option.product_id) ?? []), { ...option, values: optionValues.filter((v: any) => v.option_id === option.id) }]);
   const attributeMap = new Map<string, any[]>();
@@ -46,12 +56,7 @@ export async function readProductGraph(supabase: SupabaseLike, storeId: string, 
     category: product.category_id ? categoryMap.get(product.category_id) ?? null : null,
     // Keep private Storage paths out of the JSON graph. The media route returns
     // short-lived signed URLs to the authenticated seller when needed.
-    images: (imageMap.get(product.id) ?? []).map((image: any) => {
-      const publicImage = { ...image };
-      delete publicImage.storage_path;
-      delete publicImage.storage_bucket;
-      return publicImage;
-    }),
+    images: imageMap.get(product.id) ?? [],
     options: optionMap.get(product.id) ?? [],
     attributes: attributeMap.get(product.id) ?? [],
     input_fields: fieldMap.get(product.id) ?? [],
