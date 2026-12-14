@@ -75,7 +75,7 @@ No live provider result is claimed in this repository-only audit.
 
 ## 5. Configure protected jobs and Vercel cron
 
-`vercel.json` schedules `/api/jobs/?job=all` hourly. The endpoint still requires a constant-time checked `JOB_RUNNER_TOKEN`/`CRON_SECRET`, records `job_runs`, claims work with database locks and bounds retries. Configure the same secret in Vercel and the isolated Supabase test environment; do not rely on the cron path itself as authentication.
+`vercel.json` schedules `/api/jobs/?job=all` once daily at 00:00 UTC (05:30 IST), which is compatible with Vercel Hobby limits. The endpoint still requires a constant-time checked `JOB_RUNNER_TOKEN`/`CRON_SECRET`, records `job_runs`, claims work with database locks and bounds retries. Configure the same secret in Vercel and the isolated Supabase test environment; do not rely on the cron path itself as authentication. Upgrade to Vercel Pro and restore a higher-frequency schedule only if the operational requirements justify it.
 
 After deployment, verify expiry, reconciliation and outbox jobs with controlled fixtures, duplicate invocations and concurrent invocations. Confirm a missed job does not reopen an expired storefront: public reads and guest-order creation independently require future active eligibility. Vercel cron scheduling has not been verified from this sandbox.
 
