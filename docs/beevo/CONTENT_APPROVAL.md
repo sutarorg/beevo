@@ -2,7 +2,7 @@
 
 ## Current state
 
-The home page uses `TESTIMONIALS_PREVIEW` from `lib/content.ts` only to demonstrate layout. Every entry is named as a sample, carries `previewOnly: true`, and is visibly labelled **Preview only — sample testimonial, not a verified customer**. The page does not emit review/rating structured data or customer-count claims. The visual quote block has no star rating.
+The home page uses `TESTIMONIALS` from `lib/content.ts` for the four seller-story entries supplied for this release. Each story is visibly labelled **Preview only — seller story content provided for editorial review**. The accompanying square profile portraits are AI-generated illustrative images, not photographs of verified customers. The page does not emit review/rating structured data or customer-count claims. The visual quote block has no star rating. The legacy `TESTIMONIALS_PREVIEW` fixture remains only for regression coverage.
 
 The product-story browser panels in `components/Sections.tsx` are illustrative HTML UI previews. They are labelled as illustrative and are not customer screenshots, live store data, or evidence of product usage.
 

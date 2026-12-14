@@ -1,3 +1,35 @@
+export const TESTIMONIALS = [
+  {
+    name: "Priya Sharma",
+    role: "Home Bakery Owner · Pune",
+    quote: "Earlier, WhatsApp messages about cake flavours, prices and designs got confusing! Now I simply share my BEEVO link. Customers can browse everything while I'm busy baking. It's made things much easier.",
+    image: "/images/testimonials/priya-sharma.png",
+    previewOnly: true as const,
+  },
+  {
+    name: "Ananya Patel",
+    role: "Boutique Owner · Ahmedabad",
+    quote: "I have so many sizes, colours and designs to manage. BEEVO helps me keep my collection organised in one place. No more explaining every little detail separately.",
+    image: "/images/testimonials/ananya-patel.png",
+    previewOnly: true as const,
+  },
+  {
+    name: "Rahul Verma",
+    role: "Jewellery Seller · Jaipur",
+    quote: "Instagram brings customers, but BEEVO makes sharing my catalogue easier. I just send one link instead of forwarding product photos all day. Simple and useful.",
+    image: "/images/testimonials/rahul-verma.png",
+    previewOnly: true as const,
+  },
+  {
+    name: "Sneha Iyer",
+    role: "Digital Product Creator · Bengaluru",
+    quote: "Pehle customers ko products explain karne mein kaafi time lagta tha. Ab main bas apna BEEVO link share karti hoon. Everything is organised in one place!",
+    image: "/images/testimonials/sneha-iyer.png",
+    previewOnly: true as const,
+  },
+];
+
+/** Legacy preview fixture retained for content-approval regression coverage. */
 export const TESTIMONIALS_PREVIEW = [
   { name: "Sample Seller A", role: "Preview placeholder — not a real customer", quote: "Sample quote for layout evaluation: a seller describes setting up a store and receiving an order on WhatsApp.", previewOnly: true as const },
   { name: "Sample Seller B", role: "Preview placeholder — not a real customer", quote: "Sample quote for layout evaluation: a seller describes organising products and variants in one catalogue.", previewOnly: true as const },
