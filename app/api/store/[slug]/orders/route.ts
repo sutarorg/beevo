@@ -31,7 +31,7 @@ export async function POST(request: NextRequest, { params }: Props) {
       const lower = error.message.toLowerCase();
       if (error.code === "42501" && lower.includes("store")) return jsonError("This store is not available for orders.", 404, "store_unavailable");
       if (error.code === "23505") return jsonError("This checkout request was already used with different details.", 409, "idempotency_conflict");
-      if (error.code === "22023" || error.code === "22P02") return jsonError(error.message, 400, "order_validation_failed");
+      if (error.code === "22023" || error.code === "22P02") return jsonError("Please review the items and customer details.", 400, "order_validation_failed");
       if (lower.includes("insufficient inventory") || lower.includes("no longer available")) return jsonError("One of these items is no longer available. Review your cart and try again.", 409, "catalogue_changed");
       console.error("guest order RPC failed", error);
       return jsonError("We could not create the order. Try again.", 500, "order_create_failed");

@@ -34,8 +34,9 @@ In a disposable/non-production Supabase project, apply these files in filename o
 4. `supabase/migrations/004_phase4_orders_checkout.sql`
 5. `supabase/migrations/005_phase5_platform_business_systems.sql`
 6. `supabase/migrations/006_phase6_final_hardening.sql`
+7. `supabase/migrations/007_public_product_image_delivery.sql`
 
-Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards.
+Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards. Migration 007 adds the metadata-only eligible-image RPC; it does not make Storage public. The server-only image delivery route additionally requires `SUPABASE_SERVICE_ROLE_KEY`. Do not put that key in a `NEXT_PUBLIC_` variable.
 
 After application, record:
 
@@ -58,7 +59,7 @@ Set the production Site URL and allow the exact callback paths:
 
 Add equivalent Vercel preview callback URLs only for preview testing. Enable email verification and password recovery with a verified sender/SMTP configuration. Verify that recovery links create the expected callback session and that no external `next` path is accepted.
 
-Confirm private `store-assets`, `product-media` and `digital-assets` buckets. Test upload byte-signature checks, size/dimension limits, path scoping, signed URL expiry, replacement/deletion cleanup and anonymous denial. Do not make digital assets public.
+Confirm private `store-assets`, `product-media` and `digital-assets` buckets. Test upload byte-signature checks, size/dimension limits, path scoping, seller signed URL expiry, replacement/deletion cleanup and anonymous denial. Public seller images are delivered only through `/api/storefront/images/{imageId}/`: migration 007 returns metadata without Storage paths, and the server-only route re-checks `is_public_product` before downloading from the private bucket. Verify in an isolated project that direct anonymous Storage reads remain denied and that draft, expired, unavailable and cross-tenant image IDs return a generic denial. Do not make digital assets public.
 
 ## 4. Configure Razorpay and email in test mode
 
@@ -92,7 +93,7 @@ Before production traffic, use two isolated seller accounts and a disposable buy
 - responsive/keyboard/accessibility review at 360, 768, 1024 and 1440 CSS-pixel widths;
 - SEO/canonical/sitemap/robots and asset-crop review in a deployed preview.
 
-Record pass/fail evidence in `docs/beevo/FINAL_QA_REPORT.md`. A skipped integration suite, missing browser executable, local build, or source review must be labelled as such rather than promoted to a live acceptance result.
+Record pass/fail evidence in `docs/beevo/TEST_RESULTS.md` and summarize it in `docs/beevo/FINAL_QA_REPORT.md`. Use the full matrix in `docs/beevo/TEST_PLAN.md` and `docs/beevo/QA_MATRIX.md`. A skipped integration suite, missing browser executable, local build, or source review must be labelled as such rather than promoted to a live acceptance result.
 
 ## Operational notes
 

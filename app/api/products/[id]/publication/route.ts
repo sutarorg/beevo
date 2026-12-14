@@ -18,7 +18,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     const { data: product } = await context.supabase.from("products").select("id").eq("id", id).eq("store_id", context.store.id).maybeSingle();
     if (!product) return jsonError("Product not found.", 404, "product_not_found");
     const { data: status, error } = await context.supabase.rpc("set_product_publication", { p_product_id: id, p_status: body.status });
-    if (error) return jsonError(error.message.includes("variant") ? error.message : "We could not change product publication.", 400, "publication_update_failed");
+    if (error) return jsonError(error.message.toLowerCase().includes("variant") ? "Publish requires an available sellable variant." : "We could not change product publication.", 400, "publication_update_failed");
     return jsonOk({ ok: true, status });
   } catch (error) {
     if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field);

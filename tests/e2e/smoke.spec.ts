@@ -35,3 +35,21 @@ test("testimonials are labelled preview only", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/preview only/i)).toBeVisible();
 });
+
+test("browser identity assets and discoverable metadata are served", async ({ page, request }) => {
+  const favicon = await request.get("/favicon.ico");
+  expect(favicon.ok()).toBe(true);
+  expect(favicon.headers()["content-type"]).toMatch(/image\/x-icon|image\/vnd\.microsoft\.icon|application\/octet-stream/);
+  const manifest = await request.get("/manifest.webmanifest");
+  expect(manifest.ok()).toBe(true);
+  await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /favicon\.ico|icon/);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", /manifest\.webmanifest/);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(2);
+});
+
+test("not-found route gives a recoverable state", async ({ page }) => {
+  const response = await page.goto("/this-route-does-not-exist/");
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /back to home/i })).toBeVisible();
+});

@@ -1,0 +1,48 @@
+# BEEVO production-readiness audit
+
+**Audit date:** 2026-12-13 UTC
+**Branch:** `arena/c6ba1d37-beevo`
+**Base revision:** `78366b579583eaa337a3e45c1aea3f14d263dcfe`
+**Status:** **RELEASE CANDIDATE — BLOCKED**
+
+## Scope
+
+This audit covers the checked-in Next.js route tree, server APIs, client components, Supabase migrations 001–007, private Storage boundaries, provider/job code, metadata/assets, deployment configuration and local automated checks. Source inspection is not represented as live service acceptance. Supabase and Vercel integrations are off for this conversation, and no production or real-payment resource was used.
+
+## Fixes included in this release candidate
+
+- Added migration `007_public_product_image_delivery.sql`. A `SECURITY DEFINER` RPC returns only metadata for images attached to a currently eligible public product; it never returns a Storage path.
+- Added `/api/storefront/images/[imageId]/`. It runs server-side with the service-role client, re-checks `is_public_product`, verifies the store/product path prefix, downloads from the still-private `product-media` bucket, and streams the image. No public Storage policy was added and digital assets remain private.
+- Public catalogue, collection and product pages now render eligible seller images through the same-origin delivery route, with a truthful icon fallback and accessible alt text.
+- Added root `app/error.tsx` and `app/global-error.tsx` recovery boundaries. Recovery screens do not expose stack traces or provider details and provide a retry/home path plus a client reference.
+- API error envelopes now carry a bounded `request_id`, `x-request-id` response header and `cache-control: no-store`. New media delivery failures use structured, redacted server logs.
+- Added `favicon.ico`, SVG/PNG browser icons, Apple touch icon, manifest, logo asset, Open Graph/Twitter metadata and Organization/WebSite JSON-LD with a PNG logo URL.
+- Added regression tests for public image metadata/path boundaries and correlation-safe errors, plus E2E assertions for browser identity assets and not-found recovery.
+
+## Local evidence
+
+| Area | Result | Evidence |
+|---|---|---|
+| TypeScript | **Passed** | `npm run typecheck` |
+| Unit/integration command | **Passed with required skips** | `npm test`: 33 passed, 10 skipped; all 10 skips are live integration tests without configured isolated Supabase fixtures |
+| Production build | **Passed** | `npm run build`; 54 routes generated, including the image delivery route and manifest |
+| ESLint | **Passed with warnings** | `npm run lint`: exit 0, 0 errors, 70 warnings; see `LINT_BASELINE.md` |
+| Dependency audit | **Passed** | `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities |
+| Local production HTTP | **Passed** | `next start` on `0.0.0.0:3001`: marketing/auth/legal routes 200, missing route 404, favicon/icon/manifest/robots/sitemap served, image route fails closed with structured 503 when server-only Supabase config is absent |
+| Browser E2E | **Blocked** | Playwright Chromium is not installed; browser installation previously failed on unavailable apt packages/CDN `ECONNRESET` |
+| Live Supabase | **Blocked** | Connector is off; migrations, Auth, RLS, Storage, RPCs and concurrency were not applied or exercised |
+| Live Razorpay/Resend/cron/admin/deployment | **Blocked** | No isolated provider or deployment environment was enabled |
+
+## Unresolved defects and launch impact
+
+| ID / severity | Reproduction | Fix / required closure | Launch impact |
+|---|---|---|---|
+| **RC-001 / P0 — live data-plane acceptance absent** | Run `npm test` without isolated Supabase variables: 10 integration tests are skipped. Connected Supabase is off, so no migration/RLS/Storage/Auth result exists. | Turn on the Supabase integration, create a disposable project and apply 001–007 in order. Run the two-seller RLS, Storage, Auth, publication, image eligibility, inventory-lock and order-snapshot matrix in `TEST_PLAN.md`. | **Blocks launch.** Tenant isolation, private buckets, public image delivery, concurrency and lifecycle gates are not proven against Postgres/Storage.
+| **RC-002 / P1 — required desktop/mobile browser acceptance absent** | Browser launch cannot start because the Playwright Chromium executable is unavailable; prior browser-install attempts failed as recorded above. | Run `npx playwright install chromium` in a networked CI/runner, then run `npm run test:e2e` for both `chromium` and `mobile` against isolated fixtures. Add trace/screenshots for failures and rerun after fixes. | **Blocks launch.** Auth, onboarding, product/variant/image UI, storefront/cart/checkout/orders, subscriptions, admin, contact, legal/blog, not-found and error recovery remain browser-unverified.
+| **RC-003 / P1 — provider and operations acceptance absent** | No isolated Razorpay test-mode credentials, Resend outbox, protected job runner, admin fixture or Vercel preview was enabled. | Execute the provider/job/admin/deployment cases in `TEST_PLAN.md`; verify raw webhook signatures, idempotency, outbox retry, cron auth, admin audit, expiry and deployment headers/metadata. | **Blocks launch.** Subscription activation, email support, scheduled expiry/reconciliation and deployment behaviour have no live evidence.
+| **RC-004 / P1 — new private-image delivery path needs migration/config rollout** | Without migration 007 or `SUPABASE_SERVICE_ROLE_KEY`, a public product image request returns a safe 404/503 and the storefront falls back or cannot query image metadata. | Apply migration 007 and configure the server-only service-role key in the isolated/production environment. Verify the bucket remains `public = false`, anonymous Storage access is denied, and eligible image requests stream only eligible objects. | **Blocks image acceptance until deployed.** The code is fail-closed rather than leaking private media, but a rollout without the migration/key will not display seller photos.
+| **RC-005 / P2 — lint warning debt remains** | `npm run lint` exits 0 with 70 warnings, including explicit Supabase-boundary `any`, effect patterns, internal navigation warnings, one purity warning and existing image warning debt. | Refactor generated database types, effect loaders, router navigation and time injection in a follow-up hardening pass; keep warnings visible and prevent new warning growth. | Does not block a controlled RC by itself, but increases maintenance/regression risk and should be tracked before general availability.
+
+## Acceptance decision
+
+This is a **RELEASE CANDIDATE — BLOCKED**, not a production approval. The source-level blockers found in the prior audit were fixed in this working tree, but the required isolated live services and desktop/mobile browsers remain unavailable. Do not claim `PRODUCTION READY` until RC-001 through RC-004 are closed with evidence.

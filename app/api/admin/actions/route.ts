@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       });
       if (error) {
         const lower = error.message.toLowerCase();
-        if (error.code === "42501" || lower.includes("subscription") || lower.includes("authorization")) return jsonError(error.message, 403, "admin_action_denied");
+        if (error.code === "42501" || lower.includes("subscription") || lower.includes("authorization")) return jsonError("The lifecycle intervention is not allowed.", 403, "admin_action_denied");
         if (error.code === "P0002") return jsonError("Store not found.", 404, "store_not_found");
         return jsonError("The lifecycle intervention could not be applied.", 400, "admin_action_failed");
       }
@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
         p_reason: reason,
       });
       if (error) {
-        if (error.code === "42501") return jsonError(error.message, 403, "admin_action_denied");
+        if (error.code === "42501") return jsonError("The subscription intervention is not allowed.", 403, "admin_action_denied");
         if (error.code === "P0002") return jsonError("Store not found.", 404, "store_not_found");
         return jsonError("The subscription intervention could not be applied.", 400, "admin_action_failed");
       }

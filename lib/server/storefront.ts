@@ -13,6 +13,43 @@ export type PublicStore = {
   is_published: boolean;
 };
 
+type PublicProductRow = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  product_type: string;
+  base_price_paise: number;
+  compare_at_price_paise: number | null;
+  inventory_tracking: boolean;
+  available: boolean;
+  category_id: string | null;
+};
+
+type PublicVariantRow = {
+  id: string;
+  product_id: string;
+  sku: string | null;
+  price_paise: number;
+  compare_at_price_paise: number | null;
+  stock: number;
+  available: boolean;
+  is_active: boolean;
+  is_default: boolean;
+};
+
+type PublicImageRow = {
+  id: string;
+  product_id: string;
+  sort_order: number;
+  is_primary: boolean;
+  mime_type: string | null;
+  width: number | null;
+  height: number | null;
+};
+
+export type PublicProductImage = PublicImageRow & { image_url: string };
+
 /**
  * Resolve only an eligible public store. The explicit RPC check matters when a
  * seller's browser session is present: member RLS can see its own unpublished
@@ -55,32 +92,54 @@ export async function getPublicProducts(supabase: SupabaseClient, storeId: strin
     .order("created_at", { ascending: false });
   if (options.categoryId) query = query.eq("category_id", options.categoryId);
   if (options.productSlug) query = query.eq("slug", options.productSlug.toLowerCase());
-  const { data: products, error } = await query;
+  const { data, error } = await query;
   if (error) throw error;
-  if (!products?.length) return [];
+  const products = (data ?? []) as PublicProductRow[];
+  if (!products.length) return [];
   const productIds = products.map((product) => product.id);
-  const { data: variants, error: variantsError } = await supabase
-    .from("product_variants")
-    .select("id,product_id,sku,price_paise,compare_at_price_paise,stock,available,is_active,is_default,image_id")
-    .in("product_id", productIds)
-    .eq("is_active", true)
-    .eq("available", true)
-    .order("is_default", { ascending: false });
+  const [{ data: variantData, error: variantsError }, { data: imageData, error: imagesError }] = await Promise.all([
+    supabase
+      .from("product_variants")
+      .select("id,product_id,sku,price_paise,compare_at_price_paise,stock,available,is_active,is_default,image_id")
+      .in("product_id", productIds)
+      .eq("is_active", true)
+      .eq("available", true)
+      .order("is_default", { ascending: false }),
+    // The RPC intentionally returns metadata only. It cannot expose the
+    // private Storage path, and it re-checks the full public eligibility gate.
+    supabase.rpc("get_public_product_images", { target_product_ids: productIds }),
+  ]);
   if (variantsError) throw variantsError;
-  const variantMap = new Map<string, any[]>();
-  for (const variant of variants ?? []) variantMap.set(variant.product_id, [...(variantMap.get(variant.product_id) ?? []), variant]);
+  const variants = (variantData ?? []) as PublicVariantRow[];
+  // A missing/temporarily unavailable image RPC must fail closed to the icon
+  // fallback, not take the entire public catalogue down.
+  const images = (imagesError ? [] : imageData ?? []) as PublicImageRow[];
+  const variantMap = new Map<string, PublicVariantRow[]>();
+  for (const variant of variants) variantMap.set(variant.product_id, [...(variantMap.get(variant.product_id) ?? []), variant]);
+  const imageMap = new Map<string, PublicProductImage[]>();
+  for (const image of images) {
+    imageMap.set(image.product_id, [...(imageMap.get(image.product_id) ?? []), {
+      ...image,
+      image_url: `/api/storefront/images/${image.id}/`,
+    }]);
+  }
   return products.map((product) => ({
     ...product,
     // Stock is used only for the public sellability gate. Exact inventory and
     // private media foreign keys never cross the public component boundary.
     variants: (variantMap.get(product.id) ?? [])
       .filter((variant) => !product.inventory_tracking || variant.stock > 0)
-      .map((variant) => {
-        const publicVariant = { ...variant };
-        delete publicVariant.stock;
-        delete publicVariant.image_id;
-        return publicVariant;
-      }),
+      .map((variant) => ({
+        id: variant.id,
+        product_id: variant.product_id,
+        sku: variant.sku,
+        price_paise: variant.price_paise,
+        compare_at_price_paise: variant.compare_at_price_paise,
+        available: variant.available,
+        is_active: variant.is_active,
+        is_default: variant.is_default,
+      })),
+    images: imageMap.get(product.id) ?? [],
   })).filter((product) => product.variants.length > 0);
 }
 

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     const combinations = (options ?? []).reduce((total: number, option: any) => total * (option.product_option_values?.filter((value: any) => value.is_active).length ?? 0), 1);
     if ((options?.length ?? 0) > 0 && combinations > MAX_VARIANTS) return jsonError(`Those options would create ${combinations} variants. Use no more than ${MAX_VARIANTS}.`, 400, "variant_limit");
     const { data: variants, error } = await context.supabase.rpc("generate_product_variants", { p_product_id: id });
-    if (error) return jsonError(error.message, 400, "variant_generation_failed");
+    if (error) return jsonError("We could not generate variants. Review the active options and try again.", 400, "variant_generation_failed");
     return jsonOk({ variants });
   } catch (error) {
     if (error instanceof Error && error.message.includes("Supabase is not configured")) return jsonError("Authentication is not configured on this environment yet.", 503, "auth_not_configured");

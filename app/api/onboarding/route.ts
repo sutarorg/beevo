@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
       if (createError.code === "23505" || createError.message.toLowerCase().includes("already in use") || createError.message.toLowerCase().includes("already owns")) {
         return jsonError("That store URL or store ownership is already in use. Choose another URL or open your dashboard.", 409, "store_conflict", "slug");
       }
-      if (createError.code === "22023") return jsonError(createError.message, 400, "onboarding_validation_failed");
+      if (createError.code === "22023") return jsonError("Please review your store details and try again.", 400, "onboarding_validation_failed");
       console.error("store creation RPC failed", createError);
       return jsonError("We could not create your store. Try again.", 500, "store_create_failed");
     }
