@@ -9,6 +9,17 @@ type DraftField =
   | "whatsapp_number" | "business_contact_email" | "business_contact_phone" | "product_type" | "product_name"
   | "product_description" | "product_price_paise" | "selected_plan_id" | "current_step";
 type DraftRecord = Record<DraftField, unknown>;
+const DRAFT_RESPONSE_FIELDS = [
+  "business_name", "business_category", "contact_person", "store_name", "slug", "store_description",
+  "whatsapp_number", "business_contact_email", "business_contact_phone", "product_type", "product_name",
+  "product_description", "product_price_paise", "selected_plan_id", "current_step", "created_at", "updated_at",
+] as const;
+
+function sanitizeDraft(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const source = value as Record<string, unknown>;
+  return Object.fromEntries(DRAFT_RESPONSE_FIELDS.filter((field) => source[field] !== undefined).map((field) => [field, source[field]]));
+}
 
 async function getAuthenticatedClient() {
   const supabase = await createClient();
@@ -82,7 +93,9 @@ export async function GET(request: NextRequest) {
     if (error || !user) return jsonError("You must be logged in to continue.", 401, "unauthenticated", undefined, requestId);
     if (!user.email_confirmed_at) return jsonError("Verify your email before continuing.", 403, "email_not_verified", undefined, requestId);
     const [{ data: draft, error: draftError }, storeLookup] = await Promise.all([
-      supabase.from("onboarding_drafts").select("business_name,business_category,contact_person,store_name,slug,store_description,whatsapp_number,business_contact_email,business_contact_phone,product_type,product_name,product_description,product_price_paise,selected_plan_id,current_step,created_at,updated_at").eq("user_id", user.id).maybeSingle(),
+      // Read the row shape from PostgREST so older projects with an extra or
+      // not-yet-cached optional column do not fail the entire onboarding load.
+      supabase.from("onboarding_drafts").select("*").eq("user_id", user.id).limit(1).maybeSingle(),
       getExistingStore(supabase, user.id),
     ]);
     if (draftError) {
@@ -92,7 +105,7 @@ export async function GET(request: NextRequest) {
     if (storeLookup.error) logServerError("onboarding_store_lookup_failed", requestId, storeLookup.error);
     return jsonOk({
       user: { email: user.email ?? null, emailConfirmedAt: user.email_confirmed_at ?? null },
-      draft,
+      draft: sanitizeDraft(draft),
       // Store lookup is only a redirect convenience. Do not turn a stale
       // store projection/RLS issue into a page-level onboarding failure.
       store: storeLookup.data,
@@ -126,7 +139,7 @@ export async function POST(request: NextRequest) {
       return jsonOk({ ok: true, saved: true, currentStep: draftPatch.current_step ?? 1 });
     }
 
-    const { data: savedDraft, error: draftError } = await supabase.from("onboarding_drafts").select("*").eq("user_id", user.id).maybeSingle();
+    const { data: savedDraft, error: draftError } = await supabase.from("onboarding_drafts").select("*").eq("user_id", user.id).limit(1).maybeSingle();
     if (draftError) return jsonError("We could not load your saved onboarding progress.", 500, "onboarding_read_failed");
     const merged = { ...(savedDraft ?? {}), ...draftPatch } as Record<string, unknown>;
 
