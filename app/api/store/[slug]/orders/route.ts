@@ -9,6 +9,13 @@ export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
 
+type RpcError = { code?: string; message?: string } | null;
+function isMissingCouponRpc(error: RpcError) {
+  if (!error) return false;
+  const message = (error.message ?? "").toLowerCase();
+  return error.code === "42883" || error.code === "PGRST202" || (message.includes("create_guest_order_with_coupon") && message.includes("not find"));
+}
+
 export async function POST(request: NextRequest, { params }: Props) {
   const csrfError = requireSameOrigin(request);
   if (csrfError) return csrfError;
@@ -20,18 +27,37 @@ export async function POST(request: NextRequest, { params }: Props) {
     const items = validateCheckoutItems(body.items);
     const customer = validateGuestCustomer(body.customer);
     const idempotencyKey = validateIdempotencyKey(body.idempotencyKey);
+    const couponCode = body.couponCode === undefined || body.couponCode === null || body.couponCode === ""
+      ? null
+      : typeof body.couponCode === "string" && /^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/.test(body.couponCode.trim())
+        ? body.couponCode.trim().toUpperCase()
+        : (() => { throw new InputError("Enter a valid discount code", "couponCode"); })();
     const supabase = await createClient();
-    const { data, error } = await supabase.rpc("create_guest_order", {
+    let result = await supabase.rpc("create_guest_order_with_coupon", {
       p_store_slug: slug,
       p_items: items,
       p_customer: customer,
       p_idempotency_key: idempotencyKey,
+      p_coupon_code: couponCode,
     });
+    // Keep the checkout route readable during a rolling deployment: an old
+    // database can still serve orders without a coupon, but must never pretend
+    // it applied a coupon before Phase 10 is installed.
+    if (isMissingCouponRpc(result.error) && !couponCode) {
+      result = await supabase.rpc("create_guest_order", {
+        p_store_slug: slug,
+        p_items: items,
+        p_customer: customer,
+        p_idempotency_key: idempotencyKey,
+      });
+    }
+    const { data, error } = result;
     if (error) {
       const lower = error.message.toLowerCase();
+      if (isMissingCouponRpc(error) && couponCode) return jsonError("Discount checkout is not available on this environment yet.", 503, "discounts_not_configured");
       if (error.code === "42501" && lower.includes("store")) return jsonError("This store is not available for orders.", 404, "store_unavailable");
       if (error.code === "23505") return jsonError("This checkout request was already used with different details.", 409, "idempotency_conflict");
-      if (error.code === "22023" || error.code === "22P02") return jsonError("Please review the items and customer details.", 400, "order_validation_failed");
+      if (error.code === "22023" || error.code === "22P02") return jsonError("Please review the items, customer details or discount code.", 400, "order_validation_failed");
       if (lower.includes("insufficient inventory") || lower.includes("no longer available")) return jsonError("One of these items is no longer available. Review your cart and try again.", 409, "catalogue_changed");
       console.error("guest order RPC failed", error);
       return jsonError("We could not create the order. Try again.", 500, "order_create_failed");
@@ -53,6 +79,8 @@ export async function POST(request: NextRequest, { params }: Props) {
         status: row.status,
         subtotalPaise: row.subtotal_paise,
         totalPaise: row.total_paise,
+        discountPaise: row.discount_paise ?? 0,
+        couponCode: row.coupon_code ?? null,
         fulfilmentType: row.fulfilment_type,
       },
       confirmationPath,
