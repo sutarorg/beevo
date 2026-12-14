@@ -47,9 +47,10 @@ describe("GET /api/onboarding/", () => {
     expect(storeQuery.limit).toHaveBeenCalledWith(1);
   });
 
-  it("keeps a store query/provider failure out of the client response", async () => {
+  it("still returns saved progress when the nonessential store lookup fails", async () => {
     const providerMessage = "column stores.optional_column does not exist";
-    const draftQuery = singleResult(null);
+    const draft = { business_name: "Aster Studio", store_name: "Aster Studio Store", current_step: 3 };
+    const draftQuery = singleResult(draft);
     const storeQuery = singleResult(null, new Error(providerMessage));
     createClient.mockResolvedValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1", email: "seller@example.com", email_confirmed_at: "2026-12-13T00:00:00.000Z" } }, error: null }) },
@@ -59,8 +60,8 @@ describe("GET /api/onboarding/", () => {
     const response = await GET(new NextRequest("https://beevo.test/api/onboarding/"));
     const payload = await response.json();
 
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(200);
+    expect(payload).toMatchObject({ draft, store: null });
     expect(JSON.stringify(payload)).not.toContain(providerMessage);
-    expect(payload.error).toMatchObject({ code: "onboarding_read_failed", message: "Something went wrong while loading onboarding." });
   });
 });
