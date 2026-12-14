@@ -3,6 +3,13 @@ import { jsonError, jsonOk } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
+function isOptionalPhase10ReadError(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = (error.message ?? "").toLowerCase();
+  return ["42p01", "42703", "pgrst204", "pgrst205"].includes(error.code ?? "")
+    && message.includes("seller_payment");
+}
+
 export async function GET() {
   try {
     const result = await getAdminContext();
@@ -11,12 +18,14 @@ export async function GET() {
       return jsonError(error.message, error.status, error.code);
     }
     const { admin } = result.context;
-    const [profiles, stores, products, subscriptions, payments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits] = await Promise.all([
+    const [profiles, sellers, stores, products, subscriptions, payments, sellerPayments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits] = await Promise.all([
       admin.from("profiles").select("id", { count: "exact", head: true }),
+      admin.from("profiles").select("id,email,full_name,whatsapp_number,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
       admin.from("stores").select("id", { count: "exact", head: true }),
       admin.from("products").select("id,name,store_id,publication_status,available,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
-      admin.from("store_subscriptions").select("id,status,current_period_end", { count: "exact" }),
+      admin.from("store_subscriptions").select("id,store_id,plan_id,status,current_period_start,current_period_end,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
       admin.from("subscription_payments").select("id,status,amount_paise,currency,created_at,razorpay_order_id,razorpay_payment_id,subscription_id", { count: "exact" }).order("created_at", { ascending: false }).limit(50),
+      admin.from("seller_payment_records").select("id,store_id,order_id,amount_paise,method,note,recorded_at", { count: "exact" }).order("recorded_at", { ascending: false }).limit(50),
       admin.from("contact_submissions").select("id,name,email,subject,status,created_at,email_outbox_id", { count: "exact" }).order("created_at", { ascending: false }).limit(50),
       admin.from("analytics_events").select("id", { count: "exact", head: true }),
       admin.from("email_outbox").select("id,status,attempts,next_attempt_at,last_error", { count: "exact" }).in("status", ["queued", "processing", "failed"]).limit(50),
@@ -27,11 +36,12 @@ export async function GET() {
       admin.from("contact_submissions").select("id,name,email,subject,message,status,created_at,email_outbox_id").order("created_at", { ascending: false }).limit(20),
       admin.from("audit_logs").select("id,actor_id,action,entity,entity_id,payload,created_at").order("created_at", { ascending: false }).limit(50),
     ]);
-    const firstError = [profiles, stores, products, subscriptions, payments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits].find((entry) => entry.error);
-    if (firstError?.error) {
-      console.error("admin overview query failed", firstError.error);
+    const firstError = [profiles, sellers, stores, products, subscriptions, payments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits].find((entry) => entry.error);
+    if (firstError?.error || (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error))) {
+      console.error("admin overview query failed", firstError?.error ?? sellerPayments.error);
       return jsonError("The admin overview could not be loaded.", 500, "admin_read_failed");
     }
+    const sellerPaymentRows = sellerPayments.error ? [] : sellerPayments.data ?? [];
 
     return jsonOk({
       counts: {
@@ -41,6 +51,7 @@ export async function GET() {
         subscriptions: subscriptions.count ?? 0,
         activeSubscriptions: (subscriptions.data ?? []).filter((row) => row.status === "active" && row.current_period_end && new Date(row.current_period_end).getTime() > Date.now()).length,
         payments: payments.count ?? 0,
+        sellerPaymentRecords: sellerPayments.error ? 0 : sellerPayments.count ?? 0,
         contacts: contacts.count ?? 0,
         analyticsEvents: events.count ?? 0,
         pendingEmails: (outbox.data ?? []).filter((row) => row.status === "queued" || row.status === "processing").length,
@@ -48,9 +59,12 @@ export async function GET() {
         webhookEvents: webhooks.count ?? 0,
       },
       admins: admins.data ?? [],
+      sellers: sellers.data ?? [],
+      subscriptions: subscriptions.data ?? [],
       stores: recentStores.data ?? [],
       products: products.data ?? [],
       payments: payments.data ?? [],
+      sellerPayments: sellerPaymentRows,
       contacts: recentContacts.data ?? [],
       outbox: outbox.data ?? [],
       webhooks: webhooks.data ?? [],

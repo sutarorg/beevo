@@ -7,6 +7,35 @@ import { optionalUuid } from "@/lib/product-validation";
 const ORDER_STATUSES = new Set(["NEW", "CONFIRMED", "PROCESSING", "COMPLETED", "CANCELLED"]);
 type Props = { params: Promise<{ id: string }> };
 
+function isMissingDiscountSchema(error: { code?: string; message?: string } | null) {
+  if (!error) return false;
+  const message = (error.message ?? "").toLowerCase();
+  return ["42p01", "42703", "pgrst204", "pgrst205"].includes(error.code ?? "")
+    && (message.includes("discount") || message.includes("coupon"));
+}
+
+type SellerOrderRow = {
+  id: string;
+  store_id: string;
+  public_reference: string;
+  status: string;
+  total_paise: number;
+  subtotal_paise: number;
+  discount_paise?: number | null;
+  coupon_code_snapshot?: string | null;
+  fulfilment_type: string;
+  currency: string;
+  customer_name_snapshot: string;
+  customer_phone_snapshot: string;
+  customer_email_snapshot: string | null;
+  customer_notes_snapshot: string | null;
+  delivery_address_snapshot: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+  confirmed_at: string | null;
+};
+type SellerOrderResult = { data: SellerOrderRow | null; error: { code?: string; message?: string } | null };
+
 async function resolveOrder(id: string) {
   const context = await getStoreContext();
   if (!context.user) return { context, response: jsonError("You must be logged in.", 401, "unauthenticated") };
@@ -14,12 +43,23 @@ async function resolveOrder(id: string) {
   if (!context.store) return { context, response: jsonError("Create your store before viewing orders.", 404, context.errorCode ?? "store_missing") };
   const orderId = optionalUuid(id, "orderId");
   if (!orderId) return { context, response: jsonError("Order not found.", 404, "order_not_found") };
-  const { data: order, error } = await context.supabase
+  const storeId = context.store.id;
+  let { data: order, error } = await context.supabase
     .from("orders")
-    .select("id,store_id,public_reference,status,total_paise,subtotal_paise,fulfilment_type,currency,customer_name_snapshot,customer_phone_snapshot,customer_email_snapshot,customer_notes_snapshot,delivery_address_snapshot,created_at,updated_at,confirmed_at")
+    .select("id,store_id,public_reference,status,total_paise,subtotal_paise,discount_paise,coupon_code_snapshot,fulfilment_type,currency,customer_name_snapshot,customer_phone_snapshot,customer_email_snapshot,customer_notes_snapshot,delivery_address_snapshot,created_at,updated_at,confirmed_at")
     .eq("id", orderId)
-    .eq("store_id", context.store.id)
-    .maybeSingle();
+    .eq("store_id", storeId)
+    .maybeSingle() as unknown as SellerOrderResult;
+  if (error && isMissingDiscountSchema(error)) {
+    const legacy = await context.supabase
+      .from("orders")
+      .select("id,store_id,public_reference,status,total_paise,subtotal_paise,fulfilment_type,currency,customer_name_snapshot,customer_phone_snapshot,customer_email_snapshot,customer_notes_snapshot,delivery_address_snapshot,created_at,updated_at,confirmed_at")
+      .eq("id", orderId)
+      .eq("store_id", storeId)
+      .maybeSingle() as unknown as SellerOrderResult;
+    order = legacy.data;
+    error = legacy.error;
+  }
   if (error) return { context, response: jsonError("We could not load that order.", 500, "order_read_failed") };
   if (!order) return { context, response: jsonError("Order not found.", 404, "order_not_found") };
   return { context, order, orderId };

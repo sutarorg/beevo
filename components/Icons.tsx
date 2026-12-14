@@ -24,6 +24,12 @@ export const IconClock = (p: P) => (<svg {...base(p)}><circle cx="12" cy="12" r=
 export const IconTrash = (p: P) => (<svg {...base(p)}><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 15H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>);
 export const IconImage = (p: P) => (<svg {...base(p)}><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>);
 export const IconArrowUpRight = (p: P) => (<svg {...base(p)}><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>);
+export const IconChevronLeft = (p: P) => (<svg {...base(p)}><path d="m15 18-6-6 6-6"/></svg>);
+export const IconChevronRight = (p: P) => (<svg {...base(p)}><path d="m9 18 6-6-6-6"/></svg>);
+export const IconCopy = (p: P) => (<svg {...base(p)}><rect x="9" y="9" width="10" height="10" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>);
+export const IconFilter = (p: P) => (<svg {...base(p)}><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>);
+export const IconCalendar = (p: P) => (<svg {...base(p)}><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>);
+export const IconPercent = (p: P) => (<svg {...base(p)}><path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>);
 export const IconMenu = (p: P) => (<svg {...base(p)}><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>);
 export const IconX = (p: P) => (<svg {...base(p)}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
 export const IconCamera = (p: P) => (<svg {...base(p)}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>);

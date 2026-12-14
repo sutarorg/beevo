@@ -11,6 +11,8 @@ export type PublicStore = {
   contact_phone?: string | null;
   lifecycle_status: string;
   is_published: boolean;
+  logo_path?: string | null;
+  logo_storage_bucket?: string | null;
 };
 
 type PublicProductRow = {
@@ -56,15 +58,44 @@ export type PublicProductImage = PublicImageRow & { image_url: string };
  * rows, but a public route must never render them.
  */
 export async function getEligiblePublicStore(supabase: SupabaseClient, slug: string) {
-  const { data: store, error } = await supabase
+  let { data: store, error } = await supabase
     .from("stores")
-    .select("id,name,business_name,description,slug,whatsapp_number,contact_email,contact_phone,lifecycle_status,is_published")
+    .select("id,name,business_name,description,slug,whatsapp_number,contact_email,contact_phone,lifecycle_status,is_published,logo_path,logo_storage_bucket")
     .eq("slug", slug.toLowerCase())
     .maybeSingle();
+  // Keep storefront reads compatible during an additive migration rollout. The
+  // logo columns are optional; an old database still renders the BEEVO mark.
+  if (error) {
+    const legacy = await supabase
+      .from("stores")
+      .select("id,name,business_name,description,slug,whatsapp_number,contact_email,contact_phone,lifecycle_status,is_published")
+      .eq("slug", slug.toLowerCase())
+      .maybeSingle();
+    store = legacy.data ? { ...legacy.data, logo_path: null, logo_storage_bucket: null } : null;
+    error = legacy.error;
+  }
   if (error || !store) return null;
   const { data: eligible, error: eligibilityError } = await supabase.rpc("is_public_store", { target_store_id: store.id });
   if (eligibilityError || !eligible) return null;
   return store as PublicStore;
+}
+
+export async function getPublicStorefrontSettings(supabase: SupabaseClient, storeId: string) {
+  const { data, error } = await supabase
+    .from("storefront_settings")
+    .select("announcement,tagline,show_announcement")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!error) return data ?? { announcement: null, tagline: null, show_announcement: false };
+  // During an additive rollout, preserve the legacy announcement instead of
+  // making a published store silently lose its existing banner.
+  const legacy = await supabase
+    .from("storefront_settings")
+    .select("announcement")
+    .eq("store_id", storeId)
+    .maybeSingle();
+  if (!legacy.error) return { announcement: legacy.data?.announcement ?? null, tagline: null, show_announcement: true };
+  return { announcement: null, tagline: null, show_announcement: false };
 }
 
 export async function getPublicCategories(supabase: SupabaseClient, storeId: string) {
