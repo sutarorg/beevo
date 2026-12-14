@@ -31,10 +31,9 @@ test("blog article route renders", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Online Store");
 });
 
-test("seller stories rotate through supplied profiles and stay labelled preview only", async ({ page }) => {
+test("seller stories rotate through supplied profiles and support letter selection", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Priya Sharma")).toBeVisible();
-  await expect(page.getByText(/preview only/i)).toBeVisible();
   await expect(page.getByRole("tab", { name: /Show Ananya Patel/i })).toBeVisible();
   await page.getByRole("tab", { name: /Show Ananya Patel/i }).click();
   await expect(page.getByText("Ananya Patel")).toBeVisible();

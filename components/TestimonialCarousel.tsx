@@ -12,7 +12,7 @@ export default function TestimonialCarousel() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % TESTIMONIALS.length);
-    }, 2000);
+    }, 4000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -28,7 +28,6 @@ export default function TestimonialCarousel() {
           <Image className="testi-avatar-image" src={active.image} alt={`${active.name}, ${active.role} profile portrait`} width={76} height={76} />
           <span><b>{active.name}</b><br /><small>{active.role}</small></span>
         </div>
-        <span className="preview-flag"><IconShield /> Preview only — seller story content provided for editorial review</span>
       </div>
       <div className="testi-switcher" role="tablist" aria-label="Choose a seller story">
         {TESTIMONIALS.map((testimonial, index) => (
