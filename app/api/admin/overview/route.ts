@@ -18,7 +18,7 @@ export async function GET() {
       return jsonError(error.message, error.status, error.code);
     }
     const { admin } = result.context;
-    const [profiles, sellers, stores, products, subscriptions, payments, sellerPayments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits] = await Promise.all([
+    const [profiles, sellers, stores, products, subscriptions, payments, sellerPayments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits, financial] = await Promise.all([
       admin.from("profiles").select("id", { count: "exact", head: true }),
       admin.from("profiles").select("id,email,full_name,whatsapp_number,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
       admin.from("stores").select("id", { count: "exact", head: true }),
@@ -35,21 +35,26 @@ export async function GET() {
       admin.from("stores").select("id,name,slug,owner_id,lifecycle_status,is_published,selected_plan_id,created_at,updated_at").order("created_at", { ascending: false }).limit(50),
       admin.from("contact_submissions").select("id,name,email,subject,message,status,created_at,email_outbox_id").order("created_at", { ascending: false }).limit(20),
       admin.from("audit_logs").select("id,actor_id,action,entity,entity_id,payload,created_at").order("created_at", { ascending: false }).limit(50),
+      admin.rpc("get_admin_financial_overview", { p_since: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString() }),
     ]);
     const firstError = [profiles, sellers, stores, products, subscriptions, payments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits].find((entry) => entry.error);
-    if (firstError?.error || (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error))) {
-      console.error("admin overview query failed", firstError?.error ?? sellerPayments.error);
+    if (financial.error && ["42883", "PGRST202"].includes(financial.error.code ?? "")) {
+      return jsonError("The admin financial aggregate migration is not applied on this environment yet.", 503, "admin_financial_contract_unavailable");
+    }
+    if (firstError?.error || financial.error || (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error))) {
+      console.error("admin overview query failed", firstError?.error ?? financial.error ?? sellerPayments.error);
       return jsonError("The admin overview could not be loaded.", 500, "admin_read_failed");
     }
     const sellerPaymentRows = sellerPayments.error ? [] : sellerPayments.data ?? [];
 
     return jsonOk({
+      financial: financial.data,
       counts: {
-        merchants: profiles.count ?? 0,
-        stores: stores.count ?? 0,
-        products: products.count ?? 0,
+        merchants: Number(financial.data?.sellerCount ?? profiles.count ?? 0),
+        stores: Number(financial.data?.storeCount ?? stores.count ?? 0),
+        products: Number(financial.data?.productCount ?? products.count ?? 0),
         subscriptions: subscriptions.count ?? 0,
-        activeSubscriptions: (subscriptions.data ?? []).filter((row) => row.status === "active" && row.current_period_end && new Date(row.current_period_end).getTime() > Date.now()).length,
+        activeSubscriptions: Number(financial.data?.activePaidSubscriptions ?? 0),
         payments: payments.count ?? 0,
         sellerPaymentRecords: sellerPayments.error ? 0 : sellerPayments.count ?? 0,
         contacts: contacts.count ?? 0,

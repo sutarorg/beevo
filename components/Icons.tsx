@@ -28,6 +28,7 @@ export const IconChevronLeft = (p: P) => (<svg {...base(p)}><path d="m15 18-6-6 
 export const IconChevronRight = (p: P) => (<svg {...base(p)}><path d="m9 18 6-6-6-6"/></svg>);
 export const IconCopy = (p: P) => (<svg {...base(p)}><rect x="9" y="9" width="10" height="10" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>);
 export const IconFilter = (p: P) => (<svg {...base(p)}><path d="M4 6h16"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>);
+export const IconDownload = (p: P) => (<svg {...base(p)}><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>);
 export const IconCalendar = (p: P) => (<svg {...base(p)}><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>);
 export const IconPercent = (p: P) => (<svg {...base(p)}><path d="m19 5-14 14"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>);
 export const IconMenu = (p: P) => (<svg {...base(p)}><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>);
