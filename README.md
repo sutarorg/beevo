@@ -14,7 +14,7 @@ WhatsApp-first online-store builder for Indian small businesses, independent sel
 
 **Phase 5 — implemented in this branch:** verified BEEVO subscriptions through Razorpay, webhook/idempotent settlement, expiry/reconciliation jobs, admin/audit controls, contact outbox, protected cron execution and aggregate analytics. Razorpay is for BEEVO subscriptions only; seller-customer orders still use the customer-controlled WhatsApp handoff. Live provider, database, cron, email and deployment verification remains pending.
 
-**Phase 6 — source hardening and release audit:** migration 006 adds cross-table tenant-integrity and fixed-plan guards; marketing preview claims, asset provenance, QA gaps and content-approval steps are documented. The migration is not applied in this sandbox.
+**Phase 6/7 — source hardening and release candidate:** migration 006 adds cross-table tenant-integrity and fixed-plan guards; migration 007 adds metadata-only eligible public-image delivery while keeping Storage private. Root/global error recovery, correlation-safe errors, browser identity assets, metadata and release QA documents are included. Live migration/RLS/Storage/provider/browser/deployment acceptance remains pending, so the status is **RELEASE CANDIDATE — BLOCKED**.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ Apply migrations in order to a non-production Supabase project:
 
 ```bash
 supabase db push
-# or apply supabase/migrations/001_initial_schema.sql through 006_phase6_final_hardening.sql in filename order
+# or apply supabase/migrations/001_initial_schema.sql through 007_public_product_image_delivery.sql in filename order
 ```
 
 Supabase Auth settings must allow these redirect URLs for the configured site:
@@ -56,6 +56,7 @@ API routes use server-side validation and the caller's Supabase cookie session w
 - `/api/me`, `/api/profile`, `/api/onboarding`, `/api/onboarding/slug`, `/api/onboarding/logo`
 - `/api/products`, `/api/products/{id}`, publication, categories, options/values, variants, inventory, attributes, input fields, private images and private digital assets
 - `/api/store/{slug}/availability`, `/api/store/{slug}/orders`, `/api/orders`, `/api/orders/{id}`, `/api/store/{slug}/analytics`, `/api/analytics`
+- `/api/storefront/images/{imageId}` — server-only eligible public-image delivery; it never exposes a Storage path or makes the private bucket public
 
 The server never accepts a user ID, store ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`; product creation uses `create_product_graph`.
 
@@ -70,11 +71,18 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - `supabase/migrations/004_phase4_orders_checkout.sql` — Phase 4 orders, snapshots, confirmation inventory and analytics RPCs/RLS
 - `supabase/migrations/005_phase5_platform_business_systems.sql` — subscriptions, Razorpay boundaries, admin/audit, outbox, jobs and analytics
 - `supabase/migrations/006_phase6_final_hardening.sql` — cross-table integrity and fixed-plan catalogue guards
+- `supabase/migrations/007_public_product_image_delivery.sql` — metadata-only eligible image RPC; private Storage remains private
 - `docs/beevo/DATABASE_SCHEMA_PHASE6.md` — Phase 6 guard rationale and live verification steps
+- `docs/beevo/DATABASE_SCHEMA_PHASE7.md` — private eligible public-image RPC and server delivery boundary
 - `docs/beevo/API_CONTRACTS_PHASE4.md` — order-system implementation and acceptance boundary
+- `docs/beevo/API_CONTRACTS_PHASE7.md` — private eligible public-image delivery contract
+- `docs/beevo/RELEASE_AUDIT.md` — current release decision, fixed defects and exact unresolved blockers
+- `docs/beevo/TEST_PLAN.md` — isolated live/browser/provider/deployment test plan
+- `docs/beevo/TEST_RESULTS.md` — executed results with Passed/Failed/Skipped/Blocked labels
 - `docs/beevo/FINAL_GAP_ANALYSIS.md` — release gaps and explicit non-claims
-- `docs/beevo/FINAL_QA_REPORT.md` — local validation results and blocked live/browser checks
-- `docs/beevo/ASSET_MANIFEST.md` — static/runtime asset inventory and delivery audit
+- `docs/beevo/FINAL_QA_REPORT.md` — QA summary and blocked live/browser checks
+- `docs/beevo/QA_MATRIX.md` — feature/isolation acceptance matrix
+- `docs/beevo/ASSET_MANIFEST.md` — static/runtime/browser asset inventory and delivery audit
 - `docs/beevo/CONTENT_APPROVAL.md` — process for replacing preview testimonials with approved evidence
 - `docs/beevo/LINT_BASELINE.md` — warning inventory and remediation scope
 - `.env.example` — environment variable names only; never commit real secrets
@@ -86,7 +94,7 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - Razorpay is for BEEVO subscriptions only, never seller-order payments.
 - WhatsApp order handoff is pre-filled; the customer presses send. Opening WhatsApp is never described as delivered/read.
 - Public storefront data is readable only for an eligible published store and published, available products with a sellable variant. A store cannot publish through the lifecycle RPC without a verified active subscription.
-- Product images and digital assets are private in V1; seller responses use short-lived signed URLs. Digital fulfilment remains manual through WhatsApp.
+- Product originals and digital assets remain private in V1. Sellers receive short-lived signed URLs; eligible public product images are streamed through a server-only eligibility-checked route without public Storage reads. Digital fulfilment remains manual through WhatsApp.
 - Product/customer-input fields are separate from seller-defined purchase options; carts, page views and WhatsApp opens never decrement stock.
 - No fabricated stats, customer counts, endorsements or verified reviews.
 
@@ -96,4 +104,4 @@ Phase 4 adds the shared public storefront at `/store/{slug}/`, product details, 
 
 Phase 5 adds a separate verified subscription boundary for the BEEVO merchant account. The server reads one of the three fixed plan prices, verifies Razorpay order/payment/signature/provider state, settles through a protected database function, and supports webhook reconciliation, expiry, admin intervention, contact outbox and protected jobs. No seller-customer payment is introduced.
 
-Apply migrations 001–006 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage, inventory concurrency, provider, email, cron and deployment acceptance remain pending until those resources are enabled and the release matrix passes.
+Apply migrations 001–007 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage/image delivery, inventory concurrency, provider, email, cron, browser and deployment acceptance remain pending until those resources are enabled and the release matrix passes.

@@ -21,7 +21,7 @@ export async function PATCH(request: NextRequest) {
     const { data: status, error } = await supabase.rpc("transition_store_lifecycle", { p_store_id: store.id, p_next_status: body.status });
     if (error) {
       const lower = error.message.toLowerCase();
-      if (error.code === "42501" || lower.includes("subscription") || lower.includes("transition")) return jsonError(error.message, 403, "lifecycle_transition_denied");
+      if (error.code === "42501" || lower.includes("subscription") || lower.includes("transition")) return jsonError("Store status cannot be changed until its lifecycle requirements are met.", 403, "lifecycle_transition_denied");
       return jsonError("We could not change the store status.", 400, "lifecycle_transition_failed");
     }
     return jsonOk({ ok: true, status });

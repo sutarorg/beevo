@@ -1,8 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSiteUrl } from "@/lib/supabase/config";
+import { createRequestId } from "@/lib/observability";
 
-export function jsonError(message: string, status: number, code = "request_error", field?: string) {
-  return NextResponse.json({ error: { code, message, ...(field ? { field } : {}) } }, { status });
+export function jsonError(message: string, status: number, code = "request_error", field?: string, requestId = createRequestId()) {
+  if (status >= 500) console.error(JSON.stringify({ event: "api_error_response", request_id: requestId, code, status }));
+  return NextResponse.json(
+    { error: { code, message, ...(field ? { field } : {}), request_id: requestId } },
+    { status, headers: { "x-request-id": requestId, "cache-control": "no-store" } },
+  );
 }
 
 export function jsonOk<T extends Record<string, unknown>>(data: T, status = 200) {

@@ -60,8 +60,8 @@ export async function PATCH(request: NextRequest, { params }: Props) {
     const { data, error } = await context.supabase.rpc("transition_order_status", { p_order_id: orderId, p_next_status: body.status });
     if (error) {
       const lower = error.message.toLowerCase();
-      if (error.code === "42501" || lower.includes("transition") || lower.includes("confirm")) return jsonError(error.message, 409, "order_transition_denied");
-      if (error.code === "22023" || lower.includes("inventory")) return jsonError(error.message, 409, "order_inventory_conflict");
+      if (error.code === "42501" || lower.includes("transition") || lower.includes("confirm")) return jsonError("That order cannot move to the requested status.", 409, "order_transition_denied");
+      if (error.code === "22023" || lower.includes("inventory")) return jsonError("Inventory changed; review the order and try again.", 409, "order_inventory_conflict");
       return jsonError("We could not update that order.", 400, "order_transition_failed");
     }
     return jsonOk({ ok: true, status: Array.isArray(data) ? data[0] : data, previousStatus: order.status });

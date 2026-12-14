@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     });
     if (error) {
       if (error.code === "23505") return jsonError("That option combination already exists.", 409, "variant_combination_exists");
-      return jsonError(error.message, 400, "variant_update_failed");
+      return jsonError("We could not update that variant. Check the option values and try again.", 400, "variant_update_failed");
     }
     return jsonOk({ variant: Array.isArray(updated) ? updated[0] : updated });
   } catch (error) {

@@ -1,5 +1,19 @@
 # BEEVO — Security
 
+## Release-candidate addendum — 2026-12-13
+
+**Decision:** **RELEASE CANDIDATE — BLOCKED**. This document records source boundaries; live Supabase, Storage, provider and deployment verification is still pending.
+
+### Public seller-image delivery
+
+Product originals remain in the private `product-media` bucket. Migration `007_public_product_image_delivery.sql` grants anonymous/authenticated execution only for `get_public_product_images(uuid[])`, which returns image metadata for products that pass `is_public_product()` and deliberately omits `storage_path`, bucket name and seller filename. Public pages use `/api/storefront/images/{imageId}/` rather than a public Storage URL.
+
+That server-only route uses `SUPABASE_SERVICE_ROLE_KEY` exclusively on the server, re-checks product eligibility, verifies the generated store/product path prefix, downloads from the private bucket and streams only the image. It returns generic 404/503 responses with a bounded correlation ID and redacted structured logging. No Storage policy was added for anonymous reads, and `digital-assets` remains private. Apply and test migration 007 before launch; source review is not a live RLS/Storage result.
+
+### Recovery and diagnostics
+
+`app/error.tsx` and `app/global-error.tsx` provide retry/home recovery without rendering stack traces or provider payloads. JSON API errors carry `request_id` and `x-request-id` with `cache-control: no-store`; the client-visible message is a safe contract. Operational logs use event/request IDs and avoid request bodies, cookies, tokens and payment payloads.
+
 ## Identity and sessions
 
 - Supabase Auth is the identity provider. `@supabase/ssr` stores auth state in cookies shared by browser/server.
@@ -44,7 +58,7 @@
 
 ## Operational verification still required
 
-The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–006 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
+The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–007 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job/image-delivery tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
 
 ## Phase 3 product, media and inventory boundaries
 
@@ -53,12 +67,12 @@ The code and migrations are present, but this sandbox has no Supabase project cr
 - Product creation is the `create_product_graph()` transaction. Variant generation creates only bounded Cartesian combinations or a `default` optionless variant, archives stale combinations, and rejects duplicate/invalid mappings. Direct variant table writes are not granted to authenticated members; prices/availability/image references go through `set_product_variant()`.
 - `adjust_variant_inventory()` locks the variant row and writes immutable `inventory_changes` with before/after values, delta, reason and actor. Confirmed orders are the only order-driven stock-decrement boundary; carts, page views and WhatsApp opens never decrement stock, and retries are idempotent.
 - `product-media` and `digital-assets` are private Storage buckets. Upload routes use server-generated random paths, actual byte signatures, dimensions and size limits; browser MIME declarations and filenames are not trust boundaries. Seller responses use short-lived signed URLs. Digital assets have no public Storage or database policy and V1 fulfilment is manual through WhatsApp.
-- Product images are private by default in V1. The public storefront can show catalogue records only after `is_public_product()` passes; it does not expose private digital files or unsigned object paths. Any later public image strategy must be explicitly reviewed.
+- Product images remain private Storage objects in V1. The public storefront can show eligible image bytes only through the server delivery route after `is_public_product()` passes; the metadata RPC and HTML do not expose unsigned object paths. Private digital files have no public delivery path.
 - Publication/archive transitions use database RPCs. Public RLS excludes drafts, archived products, unavailable products, ineligible stores and products without a sellable active variant. Historical product/order meaning is protected by order-item snapshot columns for Phase 4.
 
 ## Phase 3 live verification still required
 
-Migrations 001–006 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
+Migrations 001–007 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; the Phase 7 metadata-only image RPC and private server delivery route; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
 
 ## Phase 4 order, checkout and analytics boundaries
 

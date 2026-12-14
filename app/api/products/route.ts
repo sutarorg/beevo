@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     });
     if (productError || !createdProductId) {
       if (productError?.code === "23505") return jsonError("A product with that URL already exists in this store.", 409, "product_slug_exists", "slug");
-      return jsonError(productError?.message ?? "We could not create that product.", 400, "product_create_failed");
+      return jsonError("We could not create that product. Check the values and try again.", 400, "product_create_failed");
     }
     const firstCreated = Array.isArray(createdProductId) ? createdProductId[0] : createdProductId;
     const productId = typeof firstCreated === "string" ? firstCreated : (firstCreated as { id?: string } | null)?.id;

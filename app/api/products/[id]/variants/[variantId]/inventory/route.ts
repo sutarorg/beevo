@@ -27,7 +27,7 @@ export async function POST(request: NextRequest, { params }: Params) {
     } else throw new InputError("Enter a stock change or target stock", "delta");
     const reason = cleanText(body.reason, "Inventory reason", 1, 160);
     const { data: result, error } = await context.supabase.rpc("adjust_variant_inventory", { p_variant_id: variantId, p_delta: delta, p_reason: reason });
-    if (error) return jsonError(error.message, 400, "inventory_adjustment_failed");
+    if (error) return jsonError("We could not adjust inventory. Check the target stock and try again.", 400, "inventory_adjustment_failed");
     return jsonOk({ adjustment: Array.isArray(result) ? result[0] : result });
   } catch (error) {
     if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field);
