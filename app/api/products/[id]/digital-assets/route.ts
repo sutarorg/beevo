@@ -1,12 +1,14 @@
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { getStoreContext } from "@/lib/server/store";
+import { createSignedMediaUrl, isR2Bucket, removeMedia, uploadBucket, uploadMedia } from "@/lib/server/media-storage";
 import { detectDigitalAsset } from "@/lib/digital-media";
-import { safeOriginalFilename } from "@/lib/media";
-import { MAX_DIGITAL_ASSET_BYTES } from "@/lib/products";
+import { isUploadFile, safeOriginalFilename } from "@/lib/media";
+import { MAX_VIDEO_BYTES } from "@/lib/products";
 import { InputError } from "@/lib/validation";
 
 type Params = { params: Promise<{ id: string }> };
+
 async function productContext(id: string) {
   const context = await getStoreContext();
   if (!context.user) return { context, response: jsonError("You must be logged in.", 401, "unauthenticated") };
@@ -20,8 +22,11 @@ async function productContext(id: string) {
 
 async function signed(context: any, assets: any[]) {
   return Promise.all(assets.map(async (asset) => {
-    const { data } = await context.supabase.storage.from(asset.storage_bucket).createSignedUrl(asset.storage_path, 3600);
-    return { ...asset, signed_url: data?.signedUrl ?? null };
+    try {
+      return { ...asset, signed_url: await createSignedMediaUrl(context.supabase, asset.storage_bucket, asset.storage_path, 3600) };
+    } catch {
+      return { ...asset, signed_url: null };
+    }
   }));
 }
 
@@ -39,18 +44,28 @@ export async function POST(request: NextRequest, { params }: Params) {
   try {
     const { id } = await params; const result = await productContext(id); if (result.response) return result.response;
     const form = await request.formData(); const file = form.get("file");
-    if (!(file instanceof File)) return jsonError("Choose a digital file.", 400, "digital_asset_missing", "file");
-    if (file.size > MAX_DIGITAL_ASSET_BYTES) throw new InputError("Digital asset must be larger than 0 bytes and no more than 50 MB", "file");
+    if (!isUploadFile(file)) return jsonError("Choose a digital file, image or video.", 400, "digital_asset_missing", "file");
+    if (file.size <= 0 || file.size > MAX_VIDEO_BYTES) throw new InputError("Digital assets must be larger than 0 bytes and no more than 500 MB", "file");
     const bytes = Buffer.from(await file.arrayBuffer()); const detected = detectDigitalAsset(bytes, bytes.length);
-    const path = `${result.context.store!.id}/products/${id}/assets/${crypto.randomUUID()}.${detected.extension}`;
-    const { error: uploadError } = await result.context.supabase.storage.from("digital-assets").upload(path, bytes, { contentType: detected.mimeType, upsert: false });
-    if (uploadError) return jsonError("We could not upload that digital asset.", 400, "digital_asset_upload_failed");
-    const { data: asset, error } = await result.context.supabase.from("digital_assets").insert({ product_id: id, storage_bucket: "digital-assets", storage_path: path, file_name: safeOriginalFilename(file.name), mime_type: detected.mimeType, file_size_bytes: bytes.length }).select("*").single();
-    if (error || !asset) { await result.context.supabase.storage.from("digital-assets").remove([path]); return jsonError("We could not save that digital asset.", 400, "digital_asset_metadata_failed"); }
+    const storageBucket = uploadBucket("digital-assets");
+    const path = isR2Bucket(storageBucket)
+      ? `stores/${result.context.store!.id}/products/${id}/assets/${crypto.randomUUID()}.${detected.extension}`
+      : `${result.context.store!.id}/products/${id}/assets/${crypto.randomUUID()}.${detected.extension}`;
+    try {
+      await uploadMedia(result.context.supabase, storageBucket, path, bytes, detected.mimeType);
+    } catch {
+      return jsonError("We could not upload that digital asset. Try again.", 400, "digital_asset_upload_failed");
+    }
+    const { data: asset, error } = await result.context.supabase.from("digital_assets").insert({ product_id: id, storage_bucket: storageBucket, storage_path: path, file_name: safeOriginalFilename(file.name), mime_type: detected.mimeType, file_size_bytes: bytes.length }).select("*").single();
+    if (error || !asset) {
+      try { await removeMedia(result.context.supabase, storageBucket, path); } catch (cleanupError) { console.error("digital asset cleanup failed", cleanupError); }
+      return jsonError("We could not save that digital asset.", 400, "digital_asset_metadata_failed");
+    }
     const [withUrl] = await signed(result.context, [asset]);
     return jsonOk({ asset: withUrl }, 201);
   } catch (error) {
     if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field);
+    if (error instanceof Error && /R2 configuration/i.test(error.message)) return jsonError("Digital media storage is not configured on this environment yet.", 503, "digital_storage_not_configured");
     console.error("digital assets POST failed", error);
     return jsonError("We could not upload that digital asset.", 500, "digital_asset_upload_failed");
   }

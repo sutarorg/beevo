@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-13 UTC
 **Command:** `npm run lint` (`eslint .`)
-**Current result:** exit 0, 0 errors, 71 warnings.
+**Current result:** exit 0, 0 errors, 72 warnings.
 
 The lint command was changed from the removed/incompatible `next lint` entry point to the ESLint flat-config command. Warnings remain visible; they are not hidden with a blanket disable.
 

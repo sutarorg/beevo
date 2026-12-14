@@ -60,9 +60,10 @@ Review generated route output, `git diff --check`, response headers, browser ico
 
 ## Live Supabase/RLS/Storage/concurrency plan
 
-- Apply migrations 001–008 in filename order in an isolated project and record SQL/editor result.
-- Verify RLS is enabled on private tables and `product-media`, `digital-assets` and `store-assets` buckets remain non-public.
-- Run anonymous, Seller A and Seller B reads/writes for profiles, stores, drafts, categories, products, options, variants, attributes, input fields, images, digital assets, customers, orders, subscriptions, outbox, analytics and audit rows.
+- Apply migrations 001–009 in filename order in an isolated project and record SQL/editor result.
+- Verify RLS is enabled on private tables and legacy `product-media`, `digital-assets` and `store-assets` buckets remain non-public; when R2 is configured, verify the physical R2 bucket is private and credentials never reach the browser.
+- Run anonymous, Seller A and Seller B reads/writes for profiles, stores, drafts, categories, products, options, variants, attributes, input fields, images, digital assets, image/video assets, customers, orders, subscriptions, outbox, analytics and audit rows.
+- Verify the final onboarding logo path with the authenticated UPDATE grant, R2 upload path, replacement cleanup and retry after a simulated storage/database failure. Verify the current seller's unpaid slug returns available, a paid active store returns unavailable, and another seller cannot receive a false available result for the occupied slug.
 - Verify `get_public_product_images` returns metadata only for `is_public_product` rows, cannot be used to enumerate unpublished/expired/cross-tenant images, and never returns `storage_path`.
 - Request the public image route for eligible, draft, archived, expired, mismatched and deleted image IDs. Confirm anonymous direct Storage download is denied and route responses are generic for absent/ineligible IDs.
 - Run two concurrent seller confirmations against one tracked variant and duplicate checkout/status requests. Assert row locks, idempotency, non-negative stock, one inventory delta and immutable snapshots.

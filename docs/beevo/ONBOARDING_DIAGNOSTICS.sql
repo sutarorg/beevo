@@ -82,7 +82,44 @@ join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and p.proname = 'create_store_for_current_user';
 
--- 7. Compare app evidence. The GET /api/onboarding/ error response must carry
+-- 7. Logo persistence and slug lifecycle checks.
+select column_name, data_type, is_nullable, column_default
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'stores'
+  and column_name in ('logo_path', 'logo_storage_bucket', 'owner_id', 'slug')
+order by column_name;
+
+select grantee, privilege_type
+from information_schema.role_table_grants
+where table_schema = 'public'
+  and table_name = 'stores'
+  and grantee in ('anon', 'authenticated', 'public')
+order by grantee, privilege_type;
+
+select
+  p.oid::regprocedure as function_signature,
+  has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
+  pg_get_functiondef(p.oid) like '%current_period_end > now()%' as checks_active_subscription
+from pg_proc p
+join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public'
+  and p.proname = 'is_store_slug_available';
+
+-- 8. Storage backend state. R2 credentials are not in SQL; verify the R2
+-- bucket's private/public setting in the Cloudflare dashboard separately.
+select id, name, public, file_size_limit, allowed_mime_types
+from storage.buckets
+where id in ('store-assets', 'product-media', 'digital-assets');
+
+select policyname, roles, cmd, qual, with_check
+from pg_policies
+where schemaname = 'storage'
+  and tablename = 'objects'
+  and policyname like '%store_assets%'
+order by policyname;
+
+-- 9. Compare app evidence. The GET /api/onboarding/ error response must carry
 -- x-request-id and error.request_id. Correlate that ID with the server log,
 -- then compare the logged Supabase code (for example 42P01 or 42501) with the
 -- catalog results above. Do not expose provider message/details to the seller.

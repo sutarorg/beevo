@@ -25,7 +25,7 @@
 
 ## What remains unverified
 
-- Supabase project provisioning, migrations 001–008, Auth email delivery, Storage and live RLS are not available in this sandbox. The Supabase connector is off; turn it on before using a connected Supabase project.
+- Supabase project provisioning, migrations 001–009, Auth email delivery, Storage and live RLS are not available in this sandbox. The Supabase connector is off; turn it on before using a connected Supabase project.
 - The Phase 5 Razorpay/Resend implementation was refreshed against the official repositories on 2026-12-13. Provider credentials, delivery, webhook behaviour and database application remain unverified until isolated live resources are enabled.
 - The legal pages remain drafts pending authorised review.
 
@@ -36,7 +36,7 @@ Implementation was checked against the current official repositories available i
 - Razorpay Node SDK: <https://github.com/razorpay/razorpay-node>. The SDK documents server instantiation with `key_id`/`key_secret`, order creation in integer subunits, `validatePaymentVerification({ order_id, payment_id }, signature, secret)` and `validateWebhookSignature(rawBody, signature, webhookSecret)`. BEEVO uses equivalent constant-time HMAC helpers plus provider fetches so tests can exercise the exact raw-body/order/payment boundary.
 - Razorpay order docs in the official SDK repository: <https://github.com/razorpay/razorpay-node/blob/master/documents/order.md>. Orders accept `amount`, `currency`, unique receipt and `partial_payment`; BEEVO sends INR, a fixed database amount and `partial_payment: false`.
 - Resend Node SDK: <https://github.com/resend/resend-node>. The SDK's documented `new Resend(apiKey)` and `resend.emails.send({ from, to, replyTo, subject, text/html })` shape is isolated in `lib/server/email.ts`; the API key is never imported by a client module. Delivery is invoked only from a claimed database outbox row.
-- Supabase platform repository: <https://github.com/supabase/supabase>. The implementation keeps Auth/RLS/Postgres/Storage boundaries in SQL and uses the existing SSR cookie client plus an explicit server-only service-role client. No connected Supabase project was available for applying or verifying migrations 001–008.
+- Supabase platform repository: <https://github.com/supabase/supabase>. The implementation keeps Auth/RLS/Postgres/Storage boundaries in SQL and uses the existing SSR cookie client plus an explicit server-only service-role client. No connected Supabase project was available for applying or verifying migrations 001–009.
 - Vercel/Next repository: <https://github.com/vercel/next.js>. The deployment config uses a Vercel cron path, but the endpoint still requires the server cron token and persists job runs; no Vercel deployment verification was performed.
 
 No live provider, webhook, Resend delivery, Supabase migration, RLS, Vercel cron or browser result is claimed in this repository-only pass.

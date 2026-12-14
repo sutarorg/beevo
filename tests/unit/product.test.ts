@@ -30,9 +30,11 @@ describe("Phase 3 media sniffing", () => {
     expect(detectImage(png, png.length)).toMatchObject({ mimeType: "image/png", width: 1200, height: 800 });
     expect(() => detectImage(Buffer.from("not an image"), 12)).toThrow(/valid/i);
   });
-  it("accepts signed digital formats and rejects extension-only binaries", () => {
-    expect(detectDigitalAsset(Buffer.from("%PDF-1.7\n"), 9)).toMatchObject({ mimeType: "application/pdf" });
-    expect(detectDigitalAsset(Buffer.from("hello, beevo\n"), 13)).toMatchObject({ mimeType: "text/plain" });
+  it("accepts signed digital formats, including video, and rejects extension-only binaries", () => {
+    expect(detectDigitalAsset(Buffer.from("%PDF-1.7\n"), 9)).toMatchObject({ mimeType: "application/pdf", isVideo: false });
+    expect(detectDigitalAsset(Buffer.from("hello, beevo\n"), 13)).toMatchObject({ mimeType: "text/plain", isVideo: false });
+    const mp4Header = Buffer.alloc(16); mp4Header.writeUInt32BE(16, 0); mp4Header.write("ftyp", 4); mp4Header.write("isom", 8);
+    expect(detectDigitalAsset(mp4Header, mp4Header.length)).toMatchObject({ mimeType: "video/mp4", extension: "mp4", isVideo: true });
     expect(() => detectDigitalAsset(Buffer.from([0, 1, 2, 3]), 4)).toThrow(/supported/i);
   });
 });

@@ -8,9 +8,9 @@
 
 | Check | Status | Result/evidence |
 |---|---|---|
-| `npm ci --ignore-scripts` | **Passed** | 477 packages installed; npm reported 0 vulnerabilities. |
+| `npm ci --ignore-scripts` | **Passed** | 504 packages installed; npm reported 0 vulnerabilities. |
 | `npm run typecheck` | **Passed** | TypeScript completed with exit 0. |
-| `npm test` | **Passed** | 70 tests passed; 11 live integration tests skipped because isolated Supabase/Auth variables are absent. |
+| `npm test` | **Passed** | 75 tests passed; 11 live integration tests skipped because isolated Supabase/Auth variables are absent. |
 | `npm run test:integration` | **Blocked/skipped by environment** | 11 integration tests were discovered and skipped; no live database connection was available. |
 | `npm run lint` | **Passed with warnings** | Exit 0 with no errors; existing warning debt remains outside this focused fix. |
 | `npm run build` | **Passed** | Next production build completed and compiled the onboarding API, slug RPC client and five-step page. |
@@ -28,7 +28,7 @@
 | Desktop Chromium Playwright | **Blocked** | `npx playwright install chromium` failed because the restricted runner could not reach `cdn.playwright.dev` (`ECONNRESET`). The full `npm run test:e2e` attempt could not launch Chromium. Install the browser in a networked CI/runner and rerun the configured `chromium` project. |
 | Mobile Playwright | **Blocked** | Same Chromium executable/network blocker. Rerun the configured `mobile` project after installation. |
 | Authenticated five-step onboarding E2E | **Blocked** | The dedicated `tests/e2e/onboarding.spec.ts` is present and environment-gated, but no disposable verified seller or browser executable was available. |
-| Live Supabase migrations/RLS/Storage/Auth | **Blocked** | Supabase connector is off. No production or customer database was queried or changed. Turn on Supabase, use a disposable project, apply migrations 001–008 in order and run the two-seller onboarding/RLS matrix. |
+| Live Supabase migrations/RLS/Storage/Auth | **Blocked** | Supabase connector is off. No production or customer database was queried or changed. Turn on Supabase, use a disposable project, apply migrations 001–009 in order and run the two-seller onboarding/RLS matrix. |
 | Production commit/HTTP/function-log comparison | **Blocked** | Vercel connector is off and the sandbox cannot query the production host. GitHub `main` is `dcadc7276206c19904541b0dab7cc68b18bca26a`; that is not evidence of the deployed production commit. Turn on Vercel and verify the deployment before release. |
 | Preview/deployment verification | **Blocked** | Vercel connector is off; no preview deployment or live authenticated seller journey was exercised. |
 

@@ -6,7 +6,7 @@
 
 ### Public seller-image delivery
 
-Product originals remain in the private `product-media` bucket. Migration `007_public_product_image_delivery.sql` grants anonymous/authenticated execution only for `get_public_product_images(uuid[])`, which returns image metadata for products that pass `is_public_product()` and deliberately omits `storage_path`, bucket name and seller filename. Public pages use `/api/storefront/images/{imageId}/` rather than a public Storage URL.
+Product originals remain private: new uploads use R2 logical bucket `r2-media`, while existing objects can remain in the private `product-media` bucket. Migration `007_public_product_image_delivery.sql` grants anonymous/authenticated execution only for `get_public_product_images(uuid[])`, which returns image metadata for products that pass `is_public_product()` and deliberately omits `storage_path`, bucket name and seller filename. Public pages use `/api/storefront/images/{imageId}/` rather than a public Storage/R2 URL.
 
 That server-only route uses `SUPABASE_SERVICE_ROLE_KEY` exclusively on the server, re-checks product eligibility, verifies the generated store/product path prefix, downloads from the private bucket and streams only the image. It returns generic 404/503 responses with a bounded correlation ID and redacted structured logging. No Storage policy was added for anonymous reads, and `digital-assets` remains private. Apply and test migration 007 before launch; source review is not a live RLS/Storage result.
 
@@ -47,8 +47,8 @@ That server-only route uses `SUPABASE_SERVICE_ROLE_KEY` exclusively on the serve
 
 ## Storage
 
-- Seller logos use a private `store-assets` bucket. The upload endpoint limits MIME type to JPG/PNG/WebP and size to 2 MB, names files under the caller's store ID, and removes the old object after the new database path is saved.
-- Storage object RLS checks the first path segment against a store the authenticated caller belongs to. A signed-asset/public storefront strategy must be completed before exposing logos publicly.
+- Seller logos use private Cloudflare R2 (`r2-media`) when configured, with the private `store-assets` bucket as a legacy fallback. The upload endpoint byte-validates JPG/PNG/WebP, limits files to 2 MB, names objects under the caller's store ID, verifies the owner-scoped database update, and removes the old object only after the new path is saved.
+- Legacy Supabase Storage object RLS checks the first path segment against a store the authenticated caller belongs to. R2 objects remain private; seller access uses short-lived signed URLs and storefront images use an eligibility-checked server route.
 
 ## Product rules
 
@@ -58,7 +58,7 @@ That server-only route uses `SUPABASE_SERVICE_ROLE_KEY` exclusively on the serve
 
 ## Operational verification still required
 
-The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–008 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job/image-delivery tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
+The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–009 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job/image-delivery tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
 
 ## Phase 3 product, media and inventory boundaries
 
@@ -72,7 +72,7 @@ The code and migrations are present, but this sandbox has no Supabase project cr
 
 ## Phase 3 live verification still required
 
-Migrations 001–008 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; the Phase 7 metadata-only image RPC and private server delivery route; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
+Migrations 001–009 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; the Phase 7 metadata-only image RPC and private server delivery route; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
 
 ## Phase 4 order, checkout and analytics boundaries
 

@@ -103,7 +103,7 @@ Requires Auth, validates format/reserved routes, checks the database for availab
 
 ### `POST /api/onboarding/logo`
 
-Requires Auth and a caller-owned store. Multipart field `file`, limited to JPG/PNG/WebP and 2 MB. Uploads to private `store-assets/{store_id}/…` and updates only that store's `logo_path`. The Storage RLS policy independently checks membership.
+Requires verified Auth and a caller-owned store. Multipart field `file`, limited to byte-validated JPG/PNG/WebP and 2 MB. New deployments upload to private Cloudflare R2 when all `R2_*` variables are configured; otherwise they use the legacy private `store-assets/{store_id}/…` bucket. The owner-scoped database update records both `logo_path` and `logo_storage_bucket`, removes the previous object only after the new path is saved, and returns a request-correlated error if the update affects no row.
 
 ### `PATCH /api/store/lifecycle`
 

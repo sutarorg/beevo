@@ -7,8 +7,10 @@
 - `supabase/migrations/003_phase3_product_management.sql` adds product/category fields, seller-defined options and variants, private product/digital Storage buckets, secure RPCs, inventory history, customer-input fields and initial order snapshot columns.
 - `supabase/migrations/004_phase4_orders_checkout.sql` adds guest checkout/order snapshots, safe references and idempotency, token-protected public confirmation, uppercase seller lifecycle transitions, seller-only order reads/RPC writes, confirmed-order inventory history and rate-limited non-PII funnel analytics.
 - `supabase/migrations/005_phase5_platform_business_systems.sql` adds fixed-plan enforcement, verified Razorpay state/expiry, admin/audit, contact/outbox, real analytics aggregation and protected-job queues.
+- `supabase/migrations/008_onboarding_integrity_repair.sql` repairs the onboarding draft shape, grants and owner-only RLS boundary.
+- `supabase/migrations/009_r2_logo_and_slug_lifecycle.sql` fixes logo update privileges, records the logo backend, accepts the R2 logical media bucket and keeps the current seller's unpaid slug available until an active subscription exists.
 
-Apply all five in order to an isolated non-production Supabase project before running live auth/product/order/payment/provider/storage/concurrency tests. The repository does not contain a project URL or credentials.
+Apply all migrations in filename order to an isolated non-production Supabase project before running live auth/product/order/payment/provider/storage/concurrency tests. The repository does not contain a project URL or credentials.
 
 ## Phase 2 tables and additions
 
@@ -16,13 +18,14 @@ Apply all five in order to an isolated non-production Supabase project before ru
 |---|---|---|
 | `auth.users` | Supabase Auth identity | Managed by Supabase; never write a caller-provided ID from the browser |
 | `profiles` | Seller profile | `id` = `auth.users.id`; Auth trigger creates/upserts; seller can select/update only own row |
-| `stores` | One seller storefront | `owner_id` unique; lower-case unique `slug`; business/contact/description/logo/selected plan fields; lifecycle state |
+| `stores` | One seller storefront | `owner_id` unique; lower-case unique `slug`; business/contact/description/logo/selected plan fields; `logo_storage_bucket`; lifecycle state |
 | `store_members` | Future access/roles | `(store_id,user_id)` primary key; Phase 2 creates one `owner` member |
 | `storefront_settings` | Store settings | `store_id` primary key; currency/announcement; no theme selection column |
 | `onboarding_drafts` | Resumable setup state | `user_id` primary key; private RLS; does not grant store access |
 | `subscription_plans` | Fixed BEEVO plan catalogue | public read only; `monthly=29900`, `quarterly=79900`, `annual=249900` |
 | `store_subscriptions` | Subscription periods | member read only; no client writes; later verified webhook writes |
-| `storage.objects` / `store-assets` | Private seller logos | first path segment must be a store the caller belongs to; image upload route enforces type/size |
+| `storage.objects` / `store-assets` | Legacy private seller logos | first path segment must be a store the caller belongs to; image upload route enforces type/size |
+| Cloudflare R2 / logical `r2-media` | New private logos, product images and digital image/video objects | physical bucket/key are server-only; seller signed URLs and server-side public image delivery are required |
 
 The catalogue, customers, orders, analytics and payment tables from migration 001 remain in place. Their Phase 2 policies are installed even though their dashboard/order UI is later-phase work.
 

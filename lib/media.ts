@@ -41,6 +41,12 @@ export function detectImage(buffer: Buffer, declaredSize: number): DetectedImage
   throw new InputError("The uploaded file is not a valid JPG, PNG or WebP image", "file");
 }
 
+export function isUploadFile(value: FormDataEntryValue | null): value is File {
+  // FormData can cross a runtime boundary in tests and in framework adapters;
+  // duck-type the Web File rather than relying on one realm's constructor.
+  return Boolean(value && typeof value === "object" && "arrayBuffer" in value && typeof (value as { type?: unknown }).type === "string");
+}
+
 export function safeOriginalFilename(value: string | undefined) {
   const basename = (value ?? "image").split(/[\\/]/).pop() ?? "image";
   return basename.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 160) || "image";
