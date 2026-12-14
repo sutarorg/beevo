@@ -4,14 +4,14 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
 import AuthConfigNotice from "@/components/AuthConfigNotice";
-import LogoutButton from "@/components/LogoutButton";
-import { IconArrowRight, IconPackage, IconShield, IconStore, IconZap } from "@/components/Icons";
+import { IconArrowRight, IconCheck, IconPackage, IconShield, IconStore, IconZap } from "@/components/Icons";
+
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Dashboard", description: "Manage your BEEVO store.", robots: { index: false, follow: false } };
 
 const statusCopy: Record<string, { label: string; detail: string }> = {
   setup_incomplete: { label: "Setup incomplete", detail: "Finish onboarding before sharing your store." },
-  unpublished: { label: "Unpublished", detail: "Your store is saved. Publishing requires an active verified subscription." },
+  unpublished: { label: "Unpublished", detail: "Your store is saved but is not public yet." },
   published: { label: "Published", detail: "Your store is visible to customers." },
   paused: { label: "Paused", detail: "Your store is temporarily paused." },
   subscription_expired: { label: "Subscription expired", detail: "Renew and verify payment before accepting new orders." },
@@ -29,14 +29,30 @@ export default async function Page() {
   ]);
   if (!store) redirect("/onboarding/");
   const status = statusCopy[store.lifecycle_status] ?? statusCopy.setup_incomplete;
-  return <>
-    <section className="hero dashboard-hero"><div className="wrap"><div className="dashboard-top"><div><span className="eyebrow"><IconZap /> Seller dashboard</span><h1 className="h-lg" style={{ marginTop: 16 }}>Good to see you{profile?.full_name ? `, ${profile.full_name.split(" ")[0]}` : ""}.</h1><p className="lead">Your store is yours to build. Keep this page as your control centre.</p></div><LogoutButton /></div></div></section>
-    <section className="section"><div className="wrap">
-      <div className="dashboard-grid">
-        <article className="card dashboard-card dashboard-store"><div className="dashboard-card-head"><span className="feat-icon"><IconStore /></span><span className={`status status-${store.lifecycle_status}`}>{status.label}</span></div><h2 className="h-md">{store.name}</h2><p className="store-url">beevo.in/store/{store.slug}</p><p>{status.detail}</p><div className="dashboard-actions"><Link className="btn btn-dark" href={`/store/${store.slug}/`}>View store <IconArrowRight /></Link><Link className="btn btn-ghost" href="/dashboard/subscription/">Subscription</Link><Link className="btn btn-ghost" href="/dashboard/account/">Account settings</Link></div></article>
-        <article className="card dashboard-card"><span className="feat-icon"><IconPackage /></span><h2 className="h-md">Catalogue and orders</h2><p>Manage products, categories, variants, private media, inventory and customer order requests from one seller workspace.</p><div className="dashboard-actions"><Link className="btn btn-dark" href="/dashboard/products/">Manage products <IconArrowRight /></Link><Link className="btn btn-ghost" href="/dashboard/orders/">Orders</Link><Link className="btn btn-ghost" href="/dashboard/analytics/">Analytics</Link></div><span className="dashboard-note"><IconShield /> Orders are created as requests; stock changes only when you confirm one.</span></article>
-      </div>
-      <div className="dashboard-lower"><article className="card dashboard-card"><h2 className="h-md">Account snapshot</h2><dl className="account-list"><div><dt>Email</dt><dd>{user.email}</dd></div><div><dt>WhatsApp</dt><dd>{profile?.whatsapp_number ?? "Not added"}</dd></div><div><dt>Plan selected</dt><dd>{store.selected_plan_id ?? "Not selected"}</dd></div></dl><Link className="read-more" href="/dashboard/account/">Edit account <IconArrowRight /></Link></article><article className="card dashboard-card"><h2 className="h-md">What happens next</h2><ul className="check"><li>Review your store details and catalogue.</li><li>A separate verified subscription flow will be required before publishing.</li><li>Customer requests are saved as snapshots and handed to WhatsApp when you are ready.</li></ul></article></div>
-    </div></section>
-  </>;
+  const firstName = profile?.full_name?.split(" ")[0];
+  const readiness = [
+    { done: Boolean(store.onboarding_completed_at), label: "Store setup completed", detail: store.onboarding_completed_at ? "Your onboarding record is complete." : "Continue onboarding to finish your store details." },
+    { done: Boolean(store.selected_plan_id), label: "Plan intent recorded", detail: store.selected_plan_id ? `${store.selected_plan_id} plan selected during setup.` : "Choose a plan in onboarding before finishing setup." },
+    { done: Boolean(store.is_published), label: "Store visibility", detail: store.is_published ? "Customers can view the published storefront." : "Your storefront is not public yet." },
+  ];
+
+  return <section className="dashboard-section dashboard-overview-page"><div className="wrap dashboard-overview">
+    <div className="overview-intro">
+      <div><span className="eyebrow"><IconZap /> Overview</span><h1 className="h-lg" style={{ marginTop: 16 }}>Good to see you{firstName ? `, ${firstName}` : ""}.</h1><p className="lead">A clear view of your saved store state, catalogue and next actions.</p></div>
+      <div className="overview-intro-actions"><Link className="btn btn-lime" href={`/store/${store.slug}/`}>View store <IconArrowRight /></Link><Link className="btn btn-ghost" href="/dashboard/account/">Edit account</Link></div>
+    </div>
+
+    <article className="card overview-store-card">
+      <div className="overview-store-main"><div className="overview-icon"><IconStore /></div><div><div className="overview-card-label">Store snapshot</div><h2 className="h-md">{store.name}</h2><p className="store-url">beevo.in/store/{store.slug}</p><p className="overview-muted">{status.detail}</p></div></div>
+      <span className={`status status-${store.lifecycle_status}`}>{status.label}</span>
+      <div className="overview-store-actions"><Link className="btn btn-dark" href="/dashboard/products/"><IconPackage /> Manage products</Link><Link className="btn btn-ghost" href="/dashboard/orders/">View orders</Link><Link className="btn btn-ghost" href="/dashboard/subscription/">Subscription</Link></div>
+    </article>
+
+    <div className="overview-grid">
+      <article className="card overview-panel"><div className="overview-panel-heading"><div><span className="overview-card-label">Saved state</span><h2 className="h-md">Store readiness</h2></div><IconShield /></div><ul className="overview-checklist">{readiness.map((item) => <li key={item.label} className={item.done ? "complete" : ""}><span className="overview-check-icon">{item.done ? <IconCheck /> : <span />}</span><span><strong>{item.label}</strong><small>{item.detail}</small></span></li>)}</ul></article>
+      <article className="card overview-panel"><div className="overview-panel-heading"><div><span className="overview-card-label">Account snapshot</span><h2 className="h-md">Your details</h2></div><IconStore /></div><dl className="account-list"><div><dt>Email</dt><dd>{user.email}</dd></div><div><dt>WhatsApp</dt><dd>{profile?.whatsapp_number ?? "Not added"}</dd></div><div><dt>Plan selected</dt><dd>{store.selected_plan_id ?? "Not selected"}</dd></div></dl><Link className="read-more" href="/dashboard/account/">Manage account <IconArrowRight /></Link></article>
+    </div>
+
+    <div className="overview-truth"><IconShield /><p><strong>Only saved workspace data is shown here.</strong> Revenue, customer payment metrics, orders and analytics are available in their own sections when persisted data exists.</p><Link className="read-more" href="/dashboard/analytics/">Open analytics <IconArrowRight /></Link></div>
+  </div></section>;
 }
