@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SITE } from "@/lib/site";
 import { IconPhone, IconZap } from "@/components/Icons";
 import ContactForm from "@/components/ContactForm";
-export const metadata: Metadata = { title: "Contact", description: "Contact BEEVO for support and business enquiries." };
+export const metadata: Metadata = { title: { absolute: "Contact" }, description: "Get in touch with the BEEVO team for help with your store, account, subscription or payment questions.", keywords: ["contact BEEVO", "BEEVO support", "online store help"] };
 export default function Page() {
   return (<>
     <section className="hero"><div className="wrap" style={{ padding: "64px 0" }}><span className="eyebrow"><IconZap /> Contact</span><h1 className="h-xl" style={{ marginTop: 20 }}>Need support?<br /><span className="lime">Talk to us.</span></h1><p className="lead" style={{ marginTop: 14 }}>Email us at <a href={`mailto:${SITE.supportEmail}`} style={{ color: "var(--lime)" }}>{SITE.supportEmail}</a> or use the form below.</p></div></section>

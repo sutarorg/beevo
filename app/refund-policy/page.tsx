@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IconZap } from "@/components/Icons";
-export const metadata: Metadata = { title: "Refund Policy", description: "When BEEVO subscription fees can be refunded." };
+export const metadata: Metadata = { title: { absolute: "Refund Policy" }, description: "Check when BEEVO subscription fees can be refunded and how to send a refund request.", keywords: ["BEEVO refund policy", "subscription refund", "billing support"] };
 export default function Page() {
   return (<><section className="hero"><div className="wrap" style={{ padding: "56px 0" }}><span className="eyebrow"><IconZap /> Legal</span><h1 className="h-xl" style={{ marginTop: 16 }}>Refund Policy</h1><p className="lead">When BEEVO subscription fees can be refunded. Effective 2026.</p></div></section>
   <section className="section"><div className="wrap prose">

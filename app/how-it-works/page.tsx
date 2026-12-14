@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Pricing, Faq, CtaPanel } from "@/components/Sections";
 import { IconStore, IconPackage, IconLink, IconMessage, IconArrowRight, IconZap, IconCheck } from "@/components/Icons";
 
-export const metadata: Metadata = { title: "How it works", description: "How BEEVO works: create your store, add products, share the link, receive orders on WhatsApp." };
+export const metadata: Metadata = { title: { absolute: "How It Works" }, description: "Create your store, add products, share your link and start receiving clear order summaries on WhatsApp.", keywords: ["how to sell on WhatsApp", "WhatsApp ordering system", "create online store", "store link"] };
 
 const STEPS = [
   { icon: IconStore, t: "Create your store", d: "Sign up with your email and WhatsApp number, name your store, and choose your URL. BEEVO provisions your profile, your one store, and your storefront settings automatically. There is exactly one default storefront theme — nothing to choose, nothing to maintain.", points: ["Email + WhatsApp number signup", "Automatic store provisioning", "One default theme"] },

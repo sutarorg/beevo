@@ -4,7 +4,7 @@ import Image from "next/image";
 import { CtaPanel } from "@/components/Sections";
 import { IconArrowRight, IconArrowUpRight, IconCamera, IconStore, IconPackage, IconPalette, IconFile, IconUsers } from "@/components/Icons";
 
-export const metadata: Metadata = { title: "Use Cases", description: "How Indian sellers use BEEVO: Instagram sellers, small businesses, clothes, jewellery and digital products." };
+export const metadata: Metadata = { title: { absolute: "Use Cases" }, description: "See how Instagram sellers, small businesses, clothing brands, jewellers and digital creators can take orders through BEEVO.", keywords: ["online store for Indian sellers", "WhatsApp selling use cases", "small seller website"] };
 
 const CASES = [
   { href: "/use-cases/instagram-sellers/", icon: IconCamera, img: "/images/blog-instagram.jpg", alt: "Instagram seller photographing products", t: "Instagram sellers", d: "Turn your bio link into a store that can take orders — product pages for every post, variants for every size." },

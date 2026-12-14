@@ -4,7 +4,7 @@ import Image from "next/image";
 import { CtaPanel } from "@/components/Sections";
 import { IconArrowRight, IconZap, IconShield, IconMessage, IconLayers } from "@/components/Icons";
 
-export const metadata: Metadata = { title: "About BEEVO", description: "BEEVO is a WhatsApp-first online-store builder for Indian small businesses, sellers and creators." };
+export const metadata: Metadata = { title: { absolute: "About" }, description: "Learn why BEEVO helps independent Indian sellers turn WhatsApp conversations into organised orders through their own store.", keywords: ["about BEEVO", "Indian store builder", "WhatsApp commerce India"] };
 
 export default function Page() {
   return (<>

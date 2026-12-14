@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import UseCase from "@/components/UseCase";
-export const metadata: Metadata = { title: "For Small Business", description: "A simple online store for local shops and small businesses in India — orders on WhatsApp." };
+export const metadata: Metadata = { title: { absolute: "Online Store for Small Businesses in India" }, description: "Take your small business online with your own product catalogue and receive every order on WhatsApp without a marketplace.", keywords: ["small business website India", "online shop for small business", "WhatsApp business store"] };
 export default function Page() {
   return <UseCase eyebrow="For small business" h1={<>Your shop, <span className="lime">now online.</span></>} lead="List what you sell, share the link with regulars, and take orders on WhatsApp — no new app for customers to learn." img="/images/hero-seller.jpg" alt="Small business owner in her boutique"
     painsTitle="The problem this solves" pains={["Regulars ask 'what's available today?' because there is no browsable catalogue.", "Orders arrive as long WhatsApp paragraphs — easy to misread, hard to pack from.", "New customers find you by word of mouth but have nowhere to browse before messaging."]}

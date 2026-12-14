@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IconZap } from "@/components/Icons";
-export const metadata: Metadata = { title: "Acceptable Use Policy", description: "What BEEVO stores must not be used for." };
+export const metadata: Metadata = { title: { absolute: "Acceptable Use" }, description: "See what sellers may and may not list or do while running a store on BEEVO.", keywords: ["BEEVO acceptable use", "prohibited products", "seller rules"] };
 export default function Page() {
   return (<><section className="hero"><div className="wrap" style={{ padding: "56px 0" }}><span className="eyebrow"><IconZap /> Legal</span><h1 className="h-xl" style={{ marginTop: 16 }}>Acceptable Use Policy</h1><p className="lead">What BEEVO stores must not be used for. Effective 2026.</p></div></section>
   <section className="section"><div className="wrap prose">

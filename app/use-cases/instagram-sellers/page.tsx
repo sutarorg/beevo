@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import UseCase from "@/components/UseCase";
-export const metadata: Metadata = { title: "For Instagram Sellers", description: "Replace your link-in-bio with a BEEVO store link that can take orders on WhatsApp." };
+export const metadata: Metadata = { title: { absolute: "Online Store for Instagram Sellers in India" }, description: "Turn your Instagram bio into a shoppable store link where customers pick products and send their orders on WhatsApp.", keywords: ["Instagram seller store", "store link for Instagram bio", "sell on Instagram India", "Instagram to WhatsApp orders"] };
 export default function Page() {
   return <UseCase eyebrow="For Instagram sellers" h1={<>Your bio link, <span className="lime">upgraded to a store.</span></>} lead="Point your Instagram bio to a BEEVO storefront where followers can browse, choose variants and order on WhatsApp." img="/images/blog-instagram.jpg" alt="Instagram seller photographing products with a phone on a tripod"
     painsTitle="The problem with link-in-bio pages" pains={["A link-in-bio page shows photos — but no prices, sizes or stock, so every order starts with 'is this available in M?'", "DMs pile up with repeated questions you have already answered in captions.", "Order details live in chat history, so packing the wrong variant is easy."]}

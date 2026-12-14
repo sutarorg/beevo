@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ARTICLES } from "@/lib/articles";
 import { IconArrowRight, IconFile } from "@/components/Icons";
-export const metadata: Metadata = { title: "Blog & Resources", description: "BEEVO guides for Indian sellers: WhatsApp selling, store comparisons, and product how-tos." };
+export const metadata: Metadata = { title: { absolute: "Blog" }, description: "Read practical guides and store builder comparisons made for Indian sellers who take orders on WhatsApp.", keywords: ["WhatsApp selling tips", "online selling guides India", "store builder comparisons"] };
 export default function Page() {
   const [first, ...rest] = ARTICLES;
   return (<>

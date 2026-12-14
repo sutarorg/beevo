@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import UseCase from "@/components/UseCase";
-export const metadata: Metadata = { title: "Sell Digital Products Online", description: "List digital products and deliver through WhatsApp with BEEVO." };
+export const metadata: Metadata = { title: { absolute: "Sell Digital Products Through WhatsApp Orders" }, description: "List your digital products, take orders on WhatsApp and share delivery details after you confirm each order.", keywords: ["sell digital products India", "digital product store", "sell files online", "WhatsApp orders"] };
 export default function Page() {
   return <UseCase eyebrow="Sell digital products online" h1={<>Digital products, <span className="lime">delivered in conversation.</span></>} lead="List ebooks, templates, courses and more; after the order is confirmed on WhatsApp, share delivery details there." img="/images/digital.jpg" alt="Creator desk with laptop and phone"
     painsTitle="The problem with digital product selling" pains={["Buyers want to see what is inside before they pay — DMs make that hard.", "Delivery links get lost in long chat histories.", "Tracking who bought what (and what version) is manual work."]}
