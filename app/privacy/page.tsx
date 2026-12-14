@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IconZap } from "@/components/Icons";
-export const metadata: Metadata = { title: "Privacy Policy", description: "How BEEVO collects, uses and protects personal data." };
+export const metadata: Metadata = { title: { absolute: "Privacy Policy" }, description: "Understand how BEEVO collects, uses and protects information from sellers and their customers.", keywords: ["BEEVO privacy policy", "data protection", "seller data", "customer data"] };
 export default function Page() {
   return (<><section className="hero"><div className="wrap" style={{ padding: "56px 0" }}><span className="eyebrow"><IconZap /> Legal</span><h1 className="h-xl" style={{ marginTop: 16 }}>Privacy Policy</h1><p className="lead">How BEEVO collects, uses and protects personal data. Effective 2026.</p></div></section>
   <section className="section"><div className="wrap prose">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { IconZap } from "@/components/Icons";
-export const metadata: Metadata = { title: "Terms of Service", description: "The terms under which BEEVO provides its storefront service." };
+export const metadata: Metadata = { title: { absolute: "Terms of Service" }, description: "Read the rules that apply to your BEEVO account, online store and paid subscription.", keywords: ["BEEVO terms of service", "seller terms", "subscription terms"] };
 export default function Page() {
   return (<><section className="hero"><div className="wrap" style={{ padding: "56px 0" }}><span className="eyebrow"><IconZap /> Legal</span><h1 className="h-xl" style={{ marginTop: 16 }}>Terms of Service</h1><p className="lead">The terms under which BEEVO provides its storefront service. Effective 2026.</p></div></section>
   <section className="section"><div className="wrap prose">

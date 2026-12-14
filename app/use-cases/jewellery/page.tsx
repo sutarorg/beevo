@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import UseCase from "@/components/UseCase";
-export const metadata: Metadata = { title: "Sell Jewellery Online", description: "Jewellery storefronts with clear product details and WhatsApp orders." };
+export const metadata: Metadata = { title: { absolute: "Sell Jewellery Online With Your Own Store" }, description: "Display your jewellery collection in a clean online catalogue and let customers send their orders to you on WhatsApp.", keywords: ["sell jewellery online India", "jewellery catalogue website", "imitation jewellery store", "WhatsApp jewellery orders"] };
 export default function Page() {
   return <UseCase eyebrow="Sell jewellery online" h1={<>Show every detail. <span className="lime">Take the order on WhatsApp.</span></>} lead="Present pieces with clear photos and descriptions, then confirm the order in conversation where trust is built." img="/images/jewellery.jpg" alt="Gold and pearl jewellery on green velvet"
     painsTitle="The problem with jewellery selling" pains={["Customers need close-up detail before they trust a piece — photos in DMs are hard to browse.", "Re-sending photos one by one to every enquiry does not scale.", "Confusion about which exact piece was ordered causes disputes."]}

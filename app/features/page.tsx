@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Pricing, Faq, CtaPanel } from "@/components/Sections";
 import { IconStore, IconPackage, IconPalette, IconMessage, IconReceipt, IconChart, IconArrowRight, IconShield, IconZap } from "@/components/Icons";
 
-export const metadata: Metadata = { title: "Features", description: "BEEVO features: store creation, catalogue, variants, WhatsApp order handoff, order management and analytics." };
+export const metadata: Metadata = { title: { absolute: "Features" }, description: "Manage products, variants, WhatsApp checkout, orders and store analytics from one simple storefront built for Indian sellers.", keywords: ["online store features", "WhatsApp checkout", "product variants", "order management", "store analytics"] };
 
 const FEATURES = [
   { icon: IconStore, t: "Store creation", d: "Your own storefront at beevo.in/your-store with your business name, logo and WhatsApp number. One store per seller account in V1 — no marketplace, no shared listing.", inc: ["Unique store URL", "Business name, logo and contact details", "Publish / unpublish control"] },

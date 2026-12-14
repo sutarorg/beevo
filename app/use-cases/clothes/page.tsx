@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import UseCase from "@/components/UseCase";
-export const metadata: Metadata = { title: "Sell Clothes Online", description: "Clothing storefronts with sizes, colours and variants — orders on WhatsApp." };
+export const metadata: Metadata = { title: { absolute: "Sell Clothes Online With WhatsApp Orders" }, description: "Showcase your clothing in your own store with size and colour variants and receive orders directly on WhatsApp.", keywords: ["sell clothes online India", "clothing store website", "boutique online store", "size and colour variants"] };
 export default function Page() {
   return <UseCase eyebrow="Sell clothes online" h1={<>Sizes, colours, variants — <span className="lime">handled.</span></>} lead="List kurtas, dresses and more with size and colour variants, each with its own price and stock." img="/images/clothes.jpg" alt="Clothing rack in a boutique"
     painsTitle="The problem with clothing DMs" pains={["The same kurta in M and L is two different things to a customer — but DMs treat it as one.", "'Is this available in my size?' is the most repeated question in clothing selling.", "Wrong-variant packing happens when orders are paragraphs of text."]}
