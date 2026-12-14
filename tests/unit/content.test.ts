@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TESTIMONIALS_PREVIEW } from "@/lib/content";
+import { TESTIMONIALS, TESTIMONIALS_PREVIEW } from "@/lib/content";
 import { ARTICLES } from "@/lib/articles";
 
 describe("blog articles", () => {
@@ -21,5 +21,10 @@ describe("blog articles", () => {
       expect(t.previewOnly).toBe(true);
       expect(t.role.toLowerCase()).toContain("preview");
     }
+  });
+  it("contains the four supplied seller stories with square portrait assets", () => {
+    expect(TESTIMONIALS.map((item) => item.name)).toEqual(["Priya Sharma", "Ananya Patel", "Rahul Verma", "Sneha Iyer"]);
+    expect(TESTIMONIALS.every((item) => item.image.startsWith("/images/testimonials/") && item.image.endsWith(".png"))).toBe(true);
+    expect(TESTIMONIALS.every((item) => item.previewOnly === true)).toBe(true);
   });
 });

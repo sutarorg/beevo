@@ -1,9 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { PLANS, FEATURES_ALL_PAID } from "@/lib/site";
-import { TESTIMONIALS_PREVIEW, FAQS } from "@/lib/content";
+import { FAQS } from "@/lib/content";
 import { ARTICLES } from "@/lib/articles";
 import SubscriptionPurchase from "@/components/SubscriptionPurchase";
+import TestimonialCarousel from "@/components/TestimonialCarousel";
 import {
   IconStore, IconPackage, IconLink, IconMessage, IconBag, IconChart, IconCheck,
   IconArrowRight, IconArrowUpRight, IconCamera, IconLayers, IconShield, IconZap,
@@ -205,34 +206,25 @@ export function Stories() {
 }
 
 export function Testimonials() {
-  const ring = [IconMessage, IconCamera, IconStore, IconPackage, IconUsers, IconShare, IconPhone, IconGlobe];
+  const ring = [
+    IconMessage, IconCamera, IconPackage, IconUsers, IconShare,
+    IconPhone, IconGlobe, IconStore, IconBag, IconChart,
+    IconFile, IconLink, IconShield, IconCheck, IconPalette,
+  ];
   return (
     <section className="section">
       <div className="wrap">
-        <div className="center"><span className="eyebrow"><IconUsers /> Seller stories</span><h2 className="h-lg" style={{ marginTop: 14 }}>What sellers will say here</h2><p className="lead">This section shows the finished layout with clearly labelled sample content. Sample testimonials are placeholders for preview only — they are not verified customers and are excluded from production until replaced and approved.</p></div>
+        <div className="center"><span className="eyebrow"><IconUsers /> Seller stories</span><h2 className="h-lg" style={{ marginTop: 14 }}>Stories from sellers building their way</h2><p className="lead">From home kitchens to creative studios, BEEVO keeps the catalogue clear and the conversation on WhatsApp.</p></div>
         <div className="testi-grid">
           <div className="social-panel">
             <h3 className="h-md">Built for the way India already sells</h3>
             <p style={{ color: "var(--muted-light)", fontSize: 14.5 }}>WhatsApp conversations, Instagram posts, and word of mouth — BEEVO connects them to one store link.</p>
             <div className="ring" aria-hidden="true">
-              {ring.slice(0, 3).map((I, i) => <span className="rc" key={i}><I /></span>)}
-              <span className="rc"><IconBag /></span><span className="rc core"><IconStore /></span><span className="rc"><IconChart /></span>
-              {ring.slice(3, 5).map((I, i) => <span className="rc" key={i}><I /></span>)}
-              <span className="rc"><IconLink /></span><span className="rc"><IconShield /></span>
+              {ring.map((I, i) => <span className={`rc ${i === 7 ? "core" : ""}`} key={i}><I /></span>)}
             </div>
-            <p style={{ fontSize: 12.5, color: "var(--muted-light)" }}>No customer counts or ratings are shown until real, approved reviews exist.</p>
+            <p style={{ fontSize: 12.5, color: "var(--muted-light)" }}>A simple catalogue, one shareable link, and a familiar way to close the sale.</p>
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "stretch" }}>
-            <div className="card testi-card" style={{ flex: 1 }}>
-              <div className="preview-quote-label"><IconShield /> Preview quote layout — no rating</div>
-              <blockquote>&ldquo;{TESTIMONIALS_PREVIEW[0].quote}&rdquo;</blockquote>
-              <div className="testi-who"><span className="avatar" aria-hidden="true">S</span><span><b>{TESTIMONIALS_PREVIEW[0].name}</b><br /><small style={{ color: "var(--muted)" }}>{TESTIMONIALS_PREVIEW[0].role}</small></span></div>
-              <span className="preview-flag"><IconShield /> Preview only — sample testimonial, not a verified customer</span>
-            </div>
-            <div className="avatar-stack" aria-hidden="true">
-              <span className="avatar">A</span><span className="avatar">R</span><span className="avatar">P</span><span className="avatar">K</span>
-            </div>
-          </div>
+          <TestimonialCarousel />
         </div>
       </div>
     </section>
