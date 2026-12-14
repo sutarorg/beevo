@@ -44,6 +44,10 @@ test("browser identity assets and discoverable metadata are served", async ({ pa
   const favicon = await request.get("/favicon.ico");
   expect(favicon.ok()).toBe(true);
   expect(favicon.headers()["content-type"]).toMatch(/image\/x-icon|image\/vnd\.microsoft\.icon|application\/octet-stream/);
+  const faviconPng = await request.get("/favicon-32.png");
+  expect(faviconPng.ok()).toBe(true);
+  expect(faviconPng.headers()["content-type"]).toMatch(/image\/png/);
+  await expect(page.locator('link[rel="icon"][type="image/svg+xml"]')).toHaveAttribute("href", "/icon.svg");
   const manifest = await request.get("/manifest.webmanifest");
   expect(manifest.ok()).toBe(true);
   await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute("href", /favicon\.ico|icon/);
