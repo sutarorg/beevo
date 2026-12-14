@@ -10,8 +10,14 @@ export function jsonError(message: string, status: number, code = "request_error
   );
 }
 
-export function jsonOk<T extends Record<string, unknown>>(data: T, status = 200) {
-  return NextResponse.json(data, { status });
+export function jsonOk<T extends Record<string, unknown>>(data: T, status = 200, requestId?: string) {
+  return NextResponse.json(data, {
+    status,
+    headers: {
+      "cache-control": "no-store",
+      ...(requestId ? { "x-request-id": requestId } : {}),
+    },
+  });
 }
 
 /** Cookie-auth mutations must come from the same origin. */
@@ -23,8 +29,8 @@ export function hasSameOrigin(request: NextRequest) {
   return origin === requestOrigin || origin === configuredOrigin;
 }
 
-export function requireSameOrigin(request: NextRequest) {
-  return hasSameOrigin(request) ? null : jsonError("This request could not be verified. Refresh the page and try again.", 403, "csrf_check_failed");
+export function requireSameOrigin(request: NextRequest, requestId = createRequestId()) {
+  return hasSameOrigin(request) ? null : jsonError("This request could not be verified. Refresh the page and try again.", 403, "csrf_check_failed", undefined, requestId);
 }
 
 export function isSupabaseConfigError(error: unknown) {

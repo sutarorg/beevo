@@ -35,8 +35,9 @@ In a disposable/non-production Supabase project, apply these files in filename o
 5. `supabase/migrations/005_phase5_platform_business_systems.sql`
 6. `supabase/migrations/006_phase6_final_hardening.sql`
 7. `supabase/migrations/007_public_product_image_delivery.sql`
+8. `supabase/migrations/008_onboarding_integrity_repair.sql`
 
-Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards. Migration 007 adds the metadata-only eligible-image RPC; it does not make Storage public. The server-only image delivery route additionally requires `SUPABASE_SERVICE_ROLE_KEY`. Do not put that key in a `NEXT_PUBLIC_` variable.
+Use the Supabase CLI or SQL editor only after checking that the target project is isolated. Migration 003 creates private product and digital-asset buckets and the associated policies. Migration 004 creates the guest-order/snapshot and seller-confirmation boundaries. Migration 005 creates the subscription, provider, admin, audit, outbox, job and aggregate-analytics boundaries. Migration 006 adds database-level category/store, denormalized parent-store and fixed-plan guards. Migration 007 adds the metadata-only eligible-image RPC; it does not make Storage public. Migration 008 is an additive onboarding repair: it verifies/reconstructs the draft shape, owner-only policies, authenticated table grants and PostgREST schema notification without deleting data. The server-only image delivery route additionally requires `SUPABASE_SERVICE_ROLE_KEY`. Do not put that key in a `NEXT_PUBLIC_` variable.
 
 After application, record:
 
