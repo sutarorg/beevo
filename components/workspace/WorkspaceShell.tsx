@@ -70,6 +70,7 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [identity, setIdentity] = useState<Identity | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const navigation = kind === "admin" ? adminNavigation : sellerNavigation;
@@ -79,16 +80,27 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
   useEffect(() => {
     const stored = window.localStorage.getItem("beevo.workspace.sidebar-collapsed");
     if (stored === "true") setCollapsed(true);
-    void fetch("/api/me/", { credentials: "same-origin" }).then(async (response) => {
-      if (!response.ok) return;
-      const payload = await response.json();
-      setIdentity({
-        email: payload.user?.email ?? null,
-        fullName: payload.profile?.full_name ?? null,
-        avatarUrl: payload.profile?.avatar_url ?? null,
-        store: payload.store ? { slug: payload.store.slug, name: payload.store.name } : null,
-      });
-    }).catch(() => undefined);
+
+    async function refreshIdentity() {
+      try {
+        const response = await fetch("/api/me/", { credentials: "same-origin", cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json();
+        setIdentity({
+          email: payload.user?.email ?? null,
+          fullName: payload.profile?.full_name ?? null,
+          avatarUrl: payload.profile?.avatar_url ?? null,
+          store: payload.store ? { slug: payload.store.slug, name: payload.store.name } : null,
+        });
+        setAvatarFailed(false);
+      } catch {
+        // The shell still has an initials fallback when the identity request is unavailable.
+      }
+    }
+
+    void refreshIdentity();
+    window.addEventListener("beevo:identity-updated", refreshIdentity);
+    return () => window.removeEventListener("beevo:identity-updated", refreshIdentity);
   }, []);
 
   useEffect(() => {
@@ -163,7 +175,9 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
         </nav>
         <div className="workspace-sidebar-foot">
           <Link className="workspace-identity" href={kind === "admin" ? "/admin/" : "/dashboard/account/"} onClick={() => setDrawerOpen(false)} title={collapsed ? displayName : undefined}>
-            <span className="workspace-avatar" aria-hidden="true">{identity?.avatarUrl ? <img src={identity.avatarUrl} alt="" /> : initial}</span>
+            <span className="workspace-avatar" aria-label={identity?.avatarUrl && !avatarFailed ? "Profile image" : `Profile initials ${initial}`}>
+              {identity?.avatarUrl && !avatarFailed ? <img src={identity.avatarUrl} alt="" onError={() => setAvatarFailed(true)} /> : initial}
+            </span>
             <span className="workspace-identity-copy"><strong>{displayName}</strong><small>{kind === "admin" ? "Administrator" : "Seller account"}</small></span>
           </Link>
           <Link className="workspace-site-link" href={kind === "admin" ? "/dashboard/" : "/"} onClick={() => setDrawerOpen(false)}><IconArrowUpRight /> <span>{kind === "admin" ? "Seller dashboard" : "Back to BEEVO site"}</span></Link>

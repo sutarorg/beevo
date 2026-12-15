@@ -38,7 +38,7 @@ function loadRazorpayCheckout(attempt = 0): Promise<void> {
   return checkoutScriptPromise;
 }
 
-export default function SubscriptionPurchase({ plan, compact = false }: { plan: Plan; compact?: boolean }) {
+export default function SubscriptionPurchase({ plan, compact = false, redirectTo = "/dashboard/subscription/" }: { plan: Plan; compact?: boolean; redirectTo?: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -73,7 +73,7 @@ export default function SubscriptionPurchase({ plan, compact = false }: { plan: 
         order_id: data.orderId,
         prefill: { email: data.email ?? "" },
         theme: { color: "#174b3b" },
-        modal: { ondismiss: () => setBusy(false) },
+        modal: { ondismiss: () => { setBusy(false); setMessage("Checkout was cancelled. No subscription access was changed; you can retry when ready."); } },
         handler: async (result: { razorpay_payment_id?: string; razorpay_order_id?: string; razorpay_signature?: string }) => {
           try {
             const verifyResponse = await fetch("/api/subscriptions/verify/", {
@@ -88,7 +88,8 @@ export default function SubscriptionPurchase({ plan, compact = false }: { plan: 
             });
             const verifyData = await verifyResponse.json().catch(() => ({}));
             if (!verifyResponse.ok) throw new Error(verifyData.error?.message ?? "The payment could not be verified.");
-            window.location.assign(`/dashboard/subscription/?result=${verifyData.activated ? "success" : "pending"}`);
+            const destination = redirectTo.includes("?") ? `${redirectTo}&result=${verifyData.activated ? "success" : "pending"}` : `${redirectTo}?result=${verifyData.activated ? "success" : "pending"}`;
+            window.location.assign(destination);
           } catch (error) {
             setMessage(error instanceof Error ? error.message : "The payment could not be verified. We will reconcile it automatically.");
             setBusy(false);
@@ -104,20 +105,23 @@ export default function SubscriptionPurchase({ plan, compact = false }: { plan: 
 
   return <div className={compact ? "subscription-purchase compact" : "subscription-purchase"}>
     <button className={`btn ${plan.id === "quarterly" ? "btn-lime" : "btn-dark"}`} type="button" onClick={startPayment} disabled={busy} style={{ width: "100%", marginTop: 16 }}>
-      {busy ? "Opening secure checkout…" : "Subscribe"} {!busy && <IconArrowRight />}
+      {busy ? "Opening secure checkout…" : message ? "Retry secure checkout" : "Subscribe"} {!busy && <IconArrowRight />}
     </button>
     {message && <p className="form-message error" role="alert">{message} <Link href="/login/">Log in</Link></p>}
     <small className="subscription-safe-note"><IconShield /> Server-verified Razorpay payment · manual renewal · no mandate</small>
   </div>;
 }
 
-export function SubscriptionPlanPicker() {
-  return <div className="subscription-picker subscription-plan-cards">{PLANS.map((plan) => <article className={`card subscription-picker-row subscription-plan-card ${plan.id === "quarterly" ? "is-featured" : ""}`} key={plan.id}><div><span className="subscription-plan-kicker">{plan.id === "quarterly" ? "Most popular" : "BEEVO plan"}</span><strong>{plan.name}</strong><span>{formatINR(plan.pricePaise)} · {plan.per}</span><small>{plan.blurb}</small></div><SubscriptionPurchase plan={plan} compact /></article>)}</div>;
+export function SubscriptionPlanPicker({ redirectTo = "/dashboard/subscription/" }: { redirectTo?: string } = {}) {
+  return <div className="subscription-picker subscription-plan-cards" aria-label="BEEVO subscription plans">{PLANS.map((plan) => <article className={`card subscription-picker-row subscription-plan-card ${plan.id === "quarterly" ? "is-featured" : ""}`} key={plan.id}><div><span className="subscription-plan-kicker">{plan.id === "quarterly" ? "Most popular" : "BEEVO plan"}</span><strong>{plan.name}</strong><span>{formatINR(plan.pricePaise)} · {plan.per}</span><small>{plan.blurb}</small></div><SubscriptionPurchase plan={plan} compact redirectTo={redirectTo} /></article>)}</div>;
 }
 
 export function PaymentStatusMessage({ result }: { result: string | undefined }) {
   if (result === "success") return <div className="form-message success" role="status"><IconCheck /> Payment verified and subscription activated by the server.</div>;
   if (result === "pending") return <div className="form-message success" role="status"><IconShield /> Payment received by checkout and awaiting Razorpay capture/webhook reconciliation.</div>;
   if (result === "failed") return <div className="form-message error" role="alert">Payment was not activated. Check the payment history or start a new manual renewal.</div>;
+  if (result === "cancelled") return <div className="form-message" role="status"><IconShield /> Checkout was cancelled. Your store access was not changed.</div>;
+  if (result === "access_unavailable") return <div className="form-message error" role="alert"><IconShield /> We could not verify your subscription access. No dashboard access was granted; try again after the subscription service is available.</div>;
+  if (result === "expired") return <div className="form-message" role="status"><IconShield /> Your previous subscription has expired. Your seller data is preserved; renew below to restore workspace access.</div>;
   return null;
 }

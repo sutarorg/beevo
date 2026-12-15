@@ -58,7 +58,7 @@ That server-only route uses `SUPABASE_SERVICE_ROLE_KEY` exclusively on the serve
 
 ## Operational verification still required
 
-The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–009 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job/image-delivery tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
+The code and migrations are present, but this sandbox has no Supabase project credentials and the Supabase connector is off. Before production, apply migrations 001–012 in an isolated non-production project, inspect policies and function grants with a service-role/admin review, execute cross-tenant/payment/webhook/outbox/job/image-delivery tests, configure Auth redirect URLs/email/provider resources, run the browser and responsive checks, and rotate test credentials.
 
 ## Phase 3 product, media and inventory boundaries
 
@@ -72,7 +72,7 @@ The code and migrations are present, but this sandbox has no Supabase project cr
 
 ## Phase 3 live verification still required
 
-Migrations 001–009 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; the Phase 7 metadata-only image RPC and private server delivery route; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
+Migrations 001–012 have not been applied in this sandbox. After Supabase is enabled and a non-production project is configured, separately verify: migration success in filename order; owner/member/cross-tenant product/category/option/variant reads and writes; the Phase 6 cross-table integrity guards; the Phase 7 metadata-only image RPC and private server delivery route; slug conflicts; private Storage upload/replace/delete/reorder/primary paths; MIME/size rejection; signed-URL expiry; public unpublished/archive/unavailable filtering; option-combination rejection; default variants; concurrent inventory locks/history; fixed-plan protection; subscription settlement/expiry/reconciliation; and snapshot preservation fixtures; Product Studio media staging, entitlement gates, manual-access source tracking and provider/seller ledger separation. Do not treat local typecheck/build/unit tests as live RLS, Storage, provider or cron acceptance.
 
 ## Phase 4 order, checkout and analytics boundaries
 

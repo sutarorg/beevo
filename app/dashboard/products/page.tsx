@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import ProductManager from "@/components/ProductManager";
-import { getCurrentUser } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
+import { requireActiveSellerWorkspace } from "@/lib/server/seller-access";
 import AuthConfigNotice from "@/components/AuthConfigNotice";
 
 export const dynamic = "force-dynamic";
@@ -10,8 +9,6 @@ export const metadata: Metadata = { title: "Products | Dashboard", robots: { ind
 
 export default async function ProductsPage() {
   if (!hasSupabasePublicConfig()) return <AuthConfigNotice />;
-  const { user } = await getCurrentUser();
-  if (!user) redirect("/login/?next=/dashboard/products/");
-  if (!user.email_confirmed_at) redirect("/verify-email/");
+  await requireActiveSellerWorkspace("/dashboard/products/");
   return <section className="section dashboard-section"><div className="wrap"><ProductManager /></div></section>;
 }

@@ -15,13 +15,16 @@ function businessDate(value: string) {
 function compactDate(value: string) {
   return new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(`${value}T12:00:00+05:30`));
 }
-type DailyPoint = { date: string; label: string; orderRequests: number; requestValuePaise: number; paymentsPaise: number; storeViews: number; productViews: number; cartAdds: number; checkoutStarts: number };
+type DailyPoint = { date: string; label: string; orderRequests: number; requestValuePaise: number; paymentsPaise: number; storeViews: number; productViews: number; cartAdds: number; checkoutStarts: number; whatsappHandoffs: number };
 
 export async function GET(request: NextRequest) {
   try {
-    const context = await getStoreContext();
+    const context = await getStoreContext({ requireActive: true });
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before viewing the overview.", 403, "email_not_verified");
+    if (context.errorCode === "subscription_required") return jsonError("An active subscription is required for this workspace.", 402, "subscription_required");
+    if (context.errorCode === "subscription_read_failed") return jsonError("We could not verify your subscription access.", 503, "subscription_read_failed");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before viewing the overview.", 404, context.errorCode ?? "store_missing");
     const days = Math.max(7, Math.min(90, Number(request.nextUrl.searchParams.get("days") ?? "30") || 30));
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -69,8 +72,8 @@ export async function GET(request: NextRequest) {
     for (const item of (itemResult.data ?? []) as Array<Record<string, unknown>>) {
       const order = orders.find((candidate) => candidate.id === item.order_id);
       if (!order || order.status === "CANCELLED") continue;
-      const key = String(item.product_id ?? item.product_name_snapshot ?? "unknown");
-      const previous = productPerformance.get(key) ?? { productId: item.product_id ? String(item.product_id) : null, name: String(item.product_name_snapshot ?? "Unnamed product"), orders: 0, units: 0, valuePaise: 0 };
+      const key = String(item.product_name_snapshot ?? "Unnamed product");
+      const previous = productPerformance.get(key) ?? { productId: null, name: String(item.product_name_snapshot ?? "Unnamed product"), orders: 0, units: 0, valuePaise: 0 };
       previous.units += Number(item.quantity ?? 0);
       previous.valuePaise += Number(item.line_total_paise ?? 0);
       previous.orders += 1;
@@ -81,7 +84,7 @@ export async function GET(request: NextRequest) {
     for (let offset = days - 1; offset >= 0; offset -= 1) {
       const date = new Date(Date.now() - offset * 24 * 60 * 60 * 1000);
       const dateKey = businessDate(date.toISOString());
-      dailyMap.set(dateKey, { date: dateKey, label: compactDate(dateKey), orderRequests: 0, requestValuePaise: 0, paymentsPaise: 0, storeViews: 0, productViews: 0, cartAdds: 0, checkoutStarts: 0 });
+      dailyMap.set(dateKey, { date: dateKey, label: compactDate(dateKey), orderRequests: 0, requestValuePaise: 0, paymentsPaise: 0, storeViews: 0, productViews: 0, cartAdds: 0, checkoutStarts: 0, whatsappHandoffs: 0 });
     }
     for (const order of validOrders) {
       const day = dailyMap.get(businessDate(String(order.created_at)));
@@ -91,8 +94,8 @@ export async function GET(request: NextRequest) {
       const day = dailyMap.get(businessDate(String(payment.recorded_at)));
       if (day) day.paymentsPaise += Number(payment.amount_paise ?? 0);
     }
-    const eventKey: Record<string, "storeViews" | "productViews" | "cartAdds" | "checkoutStarts"> = {
-      store_view: "storeViews", product_view: "productViews", add_to_cart: "cartAdds", checkout_started: "checkoutStarts",
+    const eventKey: Record<string, "storeViews" | "productViews" | "cartAdds" | "checkoutStarts" | "whatsappHandoffs"> = {
+      store_view: "storeViews", product_view: "productViews", add_to_cart: "cartAdds", checkout_started: "checkoutStarts", whatsapp_opened: "whatsappHandoffs",
     };
     for (const row of (analyticsResult.data ?? []) as Array<Record<string, unknown>>) {
       const day = dailyMap.get(String(row.event_date));
@@ -101,13 +104,19 @@ export async function GET(request: NextRequest) {
     }
     const statuses = ["NEW", "CONFIRMED", "PROCESSING", "COMPLETED", "CANCELLED"] as const;
     const statusCounts = statuses.map((status) => ({ label: status === "NEW" ? "New" : status.charAt(0) + status.slice(1).toLowerCase(), value: orders.filter((order) => order.status === status).length, status }));
-    const analyticsRows = (analyticsResult.data ?? []) as Array<Record<string, unknown>>;
-    const eventTotal = (eventType: string) => analyticsRows.filter((row) => row.event_type === eventType).reduce((sum: number, row: Record<string, unknown>) => sum + Number(row.event_count ?? 0), 0);
+    // The period RPC is the authoritative aggregate for the funnel. It keeps
+    // the command centre on persisted event counts instead of browser guesses.
+    const aggregateRows = (analyticsContractResult.data ?? []) as Array<Record<string, unknown>>;
+    const eventTotals = new Map<string, number>();
+    for (const row of aggregateRows) eventTotals.set(String(row.event_type), Number(row.event_count ?? 0));
+    const eventTotal = (eventType: string) => eventTotals.get(eventType) ?? 0;
     const funnel = [
       { label: "Store visits", value: eventTotal("store_view") },
       { label: "Product views", value: eventTotal("product_view") },
       { label: "Cart additions", value: eventTotal("add_to_cart") },
-      { label: "Order requests", value: validOrders.length },
+      { label: "Checkout starts", value: eventTotal("checkout_started") },
+      { label: "Order requests", value: eventTotal("order_created") || validOrders.length },
+      { label: "WhatsApp handoffs", value: eventTotal("whatsapp_opened") },
     ];
 
     return jsonOk({

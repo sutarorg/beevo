@@ -3,6 +3,11 @@
 **Owner:** release engineering
 **Environment rule:** disposable non-production Supabase, Razorpay test mode, Resend test/outbox recipient and preview deployment only. Never use production customer data, live-looking payment credentials or real customer messages.
 
+## Product Studio and entitlement prerequisites
+
+- Verify create and saved-edit previews use the same data-honest renderer, staged media does not upload before save, media DELETE/primary/reorder paths stay tenant-scoped, and expired sellers can reach only subscription recovery until a future active entitlement is present.
+- Verify migrations 011–012 are applied before testing provider/seller aggregate diagnostics, manual-access source tracking, private avatars or Product Studio media.
+
 ## Result vocabulary
 
 - **Passed:** executed with expected evidence.
@@ -60,7 +65,7 @@ Review generated route output, `git diff --check`, response headers, browser ico
 
 ## Live Supabase/RLS/Storage/concurrency plan
 
-- Apply migrations 001–009 in filename order in an isolated project and record SQL/editor result.
+- Apply migrations 001–012 in filename order in an isolated project and record SQL/editor result.
 - Verify RLS is enabled on private tables and legacy `product-media`, `digital-assets` and `store-assets` buckets remain non-public; when R2 is configured, verify the physical R2 bucket is private and credentials never reach the browser.
 - Run anonymous, Seller A and Seller B reads/writes for profiles, stores, drafts, categories, products, options, variants, attributes, input fields, images, digital assets, image/video assets, customers, orders, subscriptions, outbox, analytics and audit rows.
 - Verify the final onboarding logo path with the authenticated UPDATE grant, R2 upload path, replacement cleanup and retry after a simulated storage/database failure. Verify the current seller's unpaid slug returns available, a paid active store returns unavailable, and another seller cannot receive a false available result for the occupied slug.

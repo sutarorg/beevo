@@ -10,13 +10,15 @@
 3. **Safe API diagnostics:** added bounded `request_id`/`x-request-id` fields to JSON errors and structured redacted logging for the new image delivery route.
 4. **Browser identity/SEO:** added favicon, SVG/PNG icons, Apple touch icon, manifest, logo, metadata links, Open Graph/Twitter data and Organization/WebSite JSON-LD. Local HTTP confirms the static assets are served.
 5. **Regression coverage:** added public image metadata/error-contract unit tests and browser assertions for identity assets/not-found recovery.
+6. **Commerce workspace hardening:** Product Studio now shares a data-honest create/edit preview, stages private image/video media, preserves primary/alt/order controls and validates allowlisted presentation fields through migration 012.
+7. **Entitlement and financial boundaries:** seller pages/API/lifecycle routes require a future active subscription, renewal/onboarding routes remain reachable, and admin aggregates separate provider-verified BEEVO subscription revenue from seller-reported order payments.
 
 ## Remaining launch gaps
 
 ### P0 — no live database/data-plane acceptance
 
 - **Reproduction:** `npm test` reports 11 skipped integration tests without configured isolated Supabase values. The connected Supabase app is off.
-- **Required fix:** apply migrations 001–009 to a disposable project; run two-seller Auth, onboarding, RLS, Storage, publication, image-delivery, order snapshot, inventory lock and tenant-isolation tests.
+- **Required fix:** apply migrations 001–012 to a disposable project; run two-seller Auth, onboarding, RLS, Storage, publication, image-delivery, order snapshot, inventory lock and tenant-isolation tests.
 - **Launch impact:** cannot prove the database accepted the new RPC, private bucket policies, security-definer grants, lifecycle gates or concurrency guarantees.
 
 ### P1 — no required desktop/mobile browser acceptance
@@ -39,7 +41,7 @@
 
 ### P2 — warning debt
 
-- **Reproduction:** `npm run lint` exits 0 with 72 warnings.
+- **Reproduction:** `npm run lint` exits 0 with 90 warnings.
 - **Required fix:** narrow Supabase response types, refactor data-loading effects/router navigation/time calculation and review remaining image warnings.
 - **Launch impact:** no immediate known security failure, but warning debt increases regression and maintenance risk.
 

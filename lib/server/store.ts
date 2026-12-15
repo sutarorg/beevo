@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 
 /** Resolve the authenticated caller's store through store_members; no browser store ID is accepted. */
-export async function getStoreContext() {
+export async function getStoreContext(options: { requireActive?: boolean } = {}) {
   const supabase = await createClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) return { supabase, user: null, store: null, errorCode: "unauthenticated" as const };
@@ -19,5 +19,17 @@ export async function getStoreContext() {
     .maybeSingle();
   if (storeError) return { supabase, user: authData.user, store: null, errorCode: "store_read_failed" as const, storeError };
   if (!store) return { supabase, user: authData.user, store: null, errorCode: "store_missing" as const };
+  if (options.requireActive) {
+    const { data: subscription, error: subscriptionError } = await supabase
+      .from("store_subscriptions")
+      .select("id")
+      .eq("store_id", store.id)
+      .eq("status", "active")
+      .gt("current_period_end", new Date().toISOString())
+      .limit(1)
+      .maybeSingle();
+    if (subscriptionError) return { supabase, user: authData.user, store, errorCode: "subscription_read_failed" as const, storeError: subscriptionError };
+    if (!subscription) return { supabase, user: authData.user, store, errorCode: "subscription_required" as const };
+  }
   return { supabase, user: authData.user, store, errorCode: null };
 }

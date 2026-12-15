@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import { PLANS } from "@/lib/site";
 import { normalizeIndianPhone, rupeesToPaise, slugifyStoreName, validateEmail, validateStoreSlug } from "@/lib/validation";
 import { IconArrowRight, IconCheck, IconShield, IconStore, IconZap } from "@/components/Icons";
+import { PaymentStatusMessage, SubscriptionPlanPicker } from "@/components/SubscriptionPurchase";
 
 type Draft = {
   business_name?: string | null;
@@ -47,6 +48,12 @@ type LoadStatus = "loading" | "ready" | "error";
 type SlugStatus = "idle" | "checking" | "available" | "taken" | "invalid" | "network-error";
 
 type ApiError = { message?: string; request_id?: string; field?: string };
+type ExistingStore = { id: string; name?: string | null; slug?: string | null; selected_plan_id?: string | null; lifecycle_status?: string | null; is_published?: boolean };
+type OnboardingSubscription = { id: string; plan_id: string; status: string; current_period_end?: string | null };
+
+function safeReturnPath(value: string | null) {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard/";
+}
 
 const emptyState: State = {
   businessName: "",
@@ -111,6 +118,11 @@ export default function OnboardingForm() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const [existingStore, setExistingStore] = useState<ExistingStore | null>(null);
+  const [subscription, setSubscription] = useState<OnboardingSubscription | null>(null);
+  const [paymentRequired, setPaymentRequired] = useState(false);
+  const [paymentResult, setPaymentResult] = useState<string | undefined>(undefined);
+  const [returnPath, setReturnPath] = useState("/dashboard/");
   const loadSequence = useRef(0);
   const loadAbort = useRef<AbortController | null>(null);
   const saveInFlight = useRef(false);
@@ -127,17 +139,30 @@ export default function OnboardingForm() {
 
     try {
       const response = await fetch("/api/onboarding/", { credentials: "same-origin", signal: controller.signal });
-      const data = await response.json().catch(() => ({})) as { draft?: Draft | null; store?: unknown; user?: { email?: string | null }; error?: ApiError };
+      const data = await response.json().catch(() => ({})) as { draft?: Draft | null; store?: ExistingStore | null; subscription?: OnboardingSubscription | null; paymentRequired?: boolean; user?: { email?: string | null }; error?: ApiError };
       if (sequence !== loadSequence.current) return;
       if (!response.ok) {
         setStatus("error");
         setLoadError(errorMessage(data, "We could not load your saved onboarding progress."));
         return;
       }
+      const query = new URLSearchParams(window.location.search);
+      const nextPath = safeReturnPath(query.get("next"));
+      setReturnPath(nextPath);
       if (data.store) {
-        window.location.assign("/dashboard/");
-        return;
+        setExistingStore(data.store);
+        setSubscription(data.subscription ?? null);
+        setPaymentRequired(Boolean(data.paymentRequired));
+        if (!data.paymentRequired) {
+          window.location.assign(nextPath);
+          return;
+        }
+      } else {
+        setExistingStore(null);
+        setSubscription(null);
+        setPaymentRequired(false);
       }
+      setPaymentResult(query.get("result") ?? undefined);
       setState(fromDraft(data.draft ?? null, data.user?.email ?? null));
       setSlugTouched(Boolean(data.draft?.slug));
       setSlugStatus(data.draft?.slug ? "idle" : "idle");
@@ -297,7 +322,7 @@ export default function OnboardingForm() {
         credentials: "same-origin",
         body: JSON.stringify(payload),
       });
-      const data = await response.json().catch(() => ({})) as { redirect?: string; error?: ApiError };
+      const data = await response.json().catch(() => ({})) as { redirect?: string; paymentRequired?: boolean; existing?: boolean; store?: ExistingStore; subscription?: OnboardingSubscription | null; error?: ApiError };
       if (!response.ok) {
         if (data.error?.field === "slug") setSlugStatus("taken");
         setMessage({ type: "error", text: errorMessage(data, "We could not save this step. Try again.") });
@@ -308,6 +333,11 @@ export default function OnboardingForm() {
         setMessage({ type: "success", text: "Progress saved. You can safely come back later." });
         return;
       }
+      if (data.paymentRequired) {
+        setExistingStore(data.store ?? null);
+        setSubscription(data.subscription ?? null);
+        setPaymentRequired(true);
+      }
       if (state.logoFile) {
         const logoForm = new FormData();
         logoForm.set("file", state.logoFile);
@@ -317,6 +347,11 @@ export default function OnboardingForm() {
           setMessage({ type: "error", text: errorMessage(logoData, "Your store was created, but the logo could not be uploaded. Try finishing again to retry the upload.") });
           return;
         }
+      }
+      if (data.paymentRequired) {
+        setStep(5);
+        setMessage({ type: "success", text: "Your store is reserved. Complete the secure first payment below to activate seller access." });
+        return;
       }
       window.location.assign(data.redirect ?? "/dashboard/");
     } catch {
@@ -359,6 +394,19 @@ export default function OnboardingForm() {
 
   if (status === "error") {
     return <div className="onboarding-load-error form-message error" role="alert"><span className="message-icon"><IconShield /></span><span><strong>We could not load your saved onboarding progress.</strong><br />{loadError ?? "Refresh and try again. Your saved draft has not been changed."}<button type="button" className="btn btn-ghost" onClick={() => void loadDraft()}>Retry</button></span></div>;
+  }
+
+  if (paymentRequired) {
+    return <div className="onboarding-shell onboarding-payment-shell">
+      <div className="onboarding-head"><div><span className="eyebrow"><IconShield /> Secure activation</span><h1 className="h-lg" style={{ marginTop: 16 }}>Your store is reserved.</h1><p className="lead">{existingStore?.name ? `${existingStore.name} is ready for activation.` : "Your store details are saved."} Complete one manual BEEVO subscription payment to unlock the seller dashboard.</p></div><div className="onboarding-progress"><strong>100%</strong><span>setup saved</span><div className="progress-track"><i style={{ width: "100%" }} /></div></div></div>
+      <div className="onboarding-steps" aria-label="Onboarding steps"><span className="onboarding-payment-step"><IconCheck /> Store details saved</span><span className="onboarding-payment-step is-current"><IconShield /> Payment verification</span></div>
+      <div className="card onboarding-payment-card">
+        <PaymentStatusMessage result={paymentResult} />
+        <div className="onboarding-payment-copy"><span className="overview-card-label">No free plan or trial</span><h2 className="h-md">Choose a fixed paid term</h2><p>Razorpay is used only for the BEEVO merchant subscription. The server checks the plan, amount, currency, signature and provider payment before activating access.</p>{subscription?.status === "expired" && <p className="note">Your previous subscription has expired. Renewing preserves your catalogue and does not republish a store that you intentionally paused.</p>}</div>
+        <SubscriptionPlanPicker redirectTo={`/onboarding/?next=${encodeURIComponent(returnPath)}`} />
+        <div className="onboarding-payment-actions"><button className="btn btn-ghost" type="button" onClick={() => void loadDraft()}>Refresh payment status</button><span><IconShield /> You cannot enter the dashboard until verification succeeds.</span></div>
+      </div>
+    </div>;
   }
 
   return <div className="onboarding-shell">

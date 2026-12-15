@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { getStoreContext } from "@/lib/server/store";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { InputError } from "@/lib/validation";
 
@@ -11,14 +11,16 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json() as Record<string, unknown>;
     if (typeof body.status !== "string" || !STATUSES.has(body.status)) throw new InputError("Choose a valid store status", "status");
-    const supabase = await createClient();
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) return jsonError("You must be logged in.", 401, "unauthenticated");
-    if (!authData.user.email_confirmed_at) return jsonError("Verify your email before changing your store.", 403, "email_not_verified");
-    const { data: store, error: storeError } = await supabase.from("stores").select("id").eq("owner_id", authData.user.id).maybeSingle();
-    if (storeError) return jsonError("We could not load your store.", 500, "store_read_failed");
-    if (!store) return jsonError("Create your store before changing its status.", 404, "store_missing");
-    const { data: status, error } = await supabase.rpc("transition_store_lifecycle", { p_store_id: store.id, p_next_status: body.status });
+
+    const context = await getStoreContext({ requireActive: true });
+    if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
+    if (context.errorCode === "email_not_verified") return jsonError("Verify your email before changing your store.", 403, "email_not_verified");
+    if (context.errorCode === "subscription_required") return jsonError("An active subscription is required for this workspace.", 402, "subscription_required");
+    if (context.errorCode === "subscription_read_failed") return jsonError("We could not verify your subscription access.", 503, "subscription_read_failed");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed");
+    if (!context.store) return jsonError("Create your store before changing its status.", 404, context.errorCode ?? "store_missing");
+
+    const { data: status, error } = await context.supabase.rpc("transition_store_lifecycle", { p_store_id: context.store.id, p_next_status: body.status });
     if (error) {
       const lower = error.message.toLowerCase();
       if (error.code === "42501" || lower.includes("subscription") || lower.includes("transition")) return jsonError("Store status cannot be changed until its lifecycle requirements are met.", 403, "lifecycle_transition_denied");

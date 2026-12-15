@@ -33,9 +33,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const context = await getStoreContext();
+    const context = await getStoreContext({ requireActive: true });
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before viewing orders.", 403, "email_not_verified");
+    if (context.errorCode === "subscription_required") return jsonError("An active subscription is required for this workspace.", 402, "subscription_required");
+    if (context.errorCode === "subscription_read_failed") return jsonError("We could not verify your subscription access.", 503, "subscription_read_failed");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before viewing orders.", 404, context.errorCode ?? "store_missing");
 
     const params = request.nextUrl.searchParams;

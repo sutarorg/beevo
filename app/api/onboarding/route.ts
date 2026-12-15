@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { logServerError, requestIdFrom } from "@/lib/observability";
+import { readOnboardingSubscription } from "@/lib/server/onboarding-entitlement";
 import {
   cleanText,
   InputError,
@@ -95,7 +96,7 @@ async function getExistingStore(supabase: SupabaseClient, userId: string) {
   // This lookup only decides whether the UI should redirect. A failure must
   // not discard a valid draft; the completion RPC remains the one-store guard.
   try {
-    const { data, error } = await supabase.from("stores").select("id").eq("owner_id", userId).limit(1).maybeSingle();
+    const { data, error } = await supabase.from("stores").select("id,name,slug,selected_plan_id,lifecycle_status,is_published").eq("owner_id", userId).limit(1).maybeSingle();
     return { data, error };
   } catch (error) {
     return { data: null, error };
@@ -253,12 +254,17 @@ export async function GET(request: NextRequest) {
         nonessential: true,
       });
     }
+    const store = storeLookup.error || !storeLookup.data ? null : storeLookup.data;
+    const entitlement = store ? await readOnboardingSubscription(supabase, store.id) : null;
     return jsonOk({
       user: { email: user.email ?? null, emailConfirmedAt: user.email_confirmed_at ?? null },
       draft: sanitizeDraft(draft),
       // Store lookup is a redirect convenience only. A valid draft is still
       // returned if this separate query has a transient/RLS/schema failure.
-      store: storeLookup.error ? null : storeLookup.data,
+      store,
+      subscription: entitlement?.subscription ?? null,
+      paymentRequired: Boolean(store && !entitlement?.active),
+      subscriptionReadAvailable: entitlement ? !entitlement.error : true,
     }, 200, requestId);
   } catch (error) {
     if (error instanceof Error && error.message.includes("Supabase is not configured")) {
@@ -288,7 +294,13 @@ export async function POST(request: NextRequest) {
         nonessential: true,
       });
     }
-    if (existingStore) return jsonOk({ ok: true, existing: true, store: existingStore, redirect: "/dashboard/" }, 200, requestId);
+    if (existingStore) {
+      const entitlement = await readOnboardingSubscription(supabase, existingStore.id);
+      if (entitlement.active) return jsonOk({ ok: true, existing: true, store: existingStore, paymentRequired: false, redirect: "/dashboard/" }, 200, requestId);
+      // The one-store unique key makes this recovery path idempotent. Never
+      // call the creation RPC a second time for a store awaiting payment.
+      return jsonOk({ ok: true, existing: true, store: existingStore, paymentRequired: true, subscription: entitlement.subscription, redirect: "/onboarding/?payment=required" }, 200, requestId);
+    }
 
     const draftPatch = pickDraft(body, action === "complete");
     const saved = await readDraft(supabase, user.id);
@@ -403,7 +415,9 @@ export async function POST(request: NextRequest) {
         operation: "onboarding_drafts.delete_after_store_create",
       });
     }
-    return jsonOk({ ok: true, store, redirect: "/dashboard/" }, 201, requestId);
+    // Store creation is not activation. The dashboard entitlement gate will
+    // reject this unpublished store until a Razorpay payment is verified.
+    return jsonOk({ ok: true, store, paymentRequired: true, redirect: "/dashboard/" }, 201, requestId);
   } catch (error) {
     if (error instanceof SyntaxError) return jsonError("Send valid form data.", 400, "invalid_json", undefined, requestId);
     if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field, requestId);

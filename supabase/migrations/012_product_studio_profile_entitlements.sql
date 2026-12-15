@@ -181,21 +181,32 @@ begin
   ) then
     alter table public.product_images drop constraint product_images_metadata_check;
   end if;
-  if not exists (
+  if exists (
     select 1 from pg_constraint
     where conname = 'product_media_metadata_check'
       and conrelid = 'public.product_images'::regclass
   ) then
-    alter table public.product_images add constraint product_media_metadata_check
-      check (
-        storage_bucket in ('product-media', 'r2-media')
-        and media_type in ('image', 'video')
-        and (file_size_bytes is null or (file_size_bytes > 0 and file_size_bytes <= 524288000))
-        and (media_type = 'image' or (mime_type is not null and mime_type like 'video/%'))
-        and (width is null or width > 0)
-        and (height is null or height > 0)
-      );
+    alter table public.product_images drop constraint product_media_metadata_check;
   end if;
+  alter table public.product_images add constraint product_media_metadata_check
+    check (
+      storage_bucket in ('product-media', 'r2-media')
+      and media_type in ('image', 'video')
+      and (
+        (
+          media_type = 'image'
+          and (mime_type is null or mime_type in ('image/jpeg', 'image/png', 'image/webp'))
+          and (file_size_bytes is null or (file_size_bytes > 0 and file_size_bytes <= 6291456))
+        )
+        or (
+          media_type = 'video'
+          and mime_type in ('video/mp4', 'video/quicktime', 'video/webm')
+          and (file_size_bytes is null or (file_size_bytes > 0 and file_size_bytes <= 524288000))
+        )
+      )
+      and (width is null or width > 0)
+      and (height is null or height > 0)
+    );
 end $$;
 create index if not exists product_media_product_order_idx
   on public.product_images(product_id, sort_order, created_at);

@@ -14,9 +14,12 @@ function errorResponse(error: unknown, fallback: string) {
 
 export async function GET() {
   try {
-    const context = await getStoreContext();
+    const context = await getStoreContext({ requireActive: true });
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before managing products.", 403, "email_not_verified");
+    if (context.errorCode === "subscription_required") return jsonError("An active subscription is required for this workspace.", 402, "subscription_required");
+    if (context.errorCode === "subscription_read_failed") return jsonError("We could not verify your subscription access.", 503, "subscription_read_failed");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before managing products.", 404, context.errorCode ?? "store_missing");
     const products = await readProductGraph(context.supabase, context.store.id);
     return jsonOk({ products });
@@ -28,9 +31,12 @@ export async function POST(request: NextRequest) {
   if (csrfError) return csrfError;
   try {
     const body = await request.json() as Record<string, unknown>;
-    const context = await getStoreContext();
+    const context = await getStoreContext({ requireActive: true });
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before managing products.", 403, "email_not_verified");
+    if (context.errorCode === "subscription_required") return jsonError("An active subscription is required for this workspace.", 402, "subscription_required");
+    if (context.errorCode === "subscription_read_failed") return jsonError("We could not verify your subscription access.", 503, "subscription_read_failed");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before managing products.", 404, context.errorCode ?? "store_missing");
 
     const name = cleanText(body.name, "Product name", 2, 160);

@@ -23,7 +23,7 @@ export async function GET() {
       admin.from("profiles").select("id,email,full_name,whatsapp_number,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
       admin.from("stores").select("id", { count: "exact", head: true }),
       admin.from("products").select("id,name,store_id,publication_status,available,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
-      admin.from("store_subscriptions").select("id,store_id,plan_id,status,current_period_start,current_period_end,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
+      admin.from("store_subscriptions").select("id,store_id,plan_id,status,access_source,current_period_start,current_period_end,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(100),
       admin.from("subscription_payments").select("id,status,amount_paise,currency,created_at,razorpay_order_id,razorpay_payment_id,subscription_id", { count: "exact" }).order("created_at", { ascending: false }).limit(50),
       admin.from("seller_payment_records").select("id,store_id,order_id,amount_paise,method,note,recorded_at", { count: "exact" }).order("recorded_at", { ascending: false }).limit(50),
       admin.from("contact_submissions").select("id,name,email,subject,status,created_at,email_outbox_id", { count: "exact" }).order("created_at", { ascending: false }).limit(50),
@@ -49,6 +49,12 @@ export async function GET() {
 
     return jsonOk({
       financial: financial.data,
+      diagnostics: {
+        financialAggregate: { status: "ok", source: String(financial.data?.source ?? "server aggregate") },
+        sellerPaymentLedger: sellerPayments.error ? { status: "unavailable", reason: "Optional commerce workspace ledger is not readable on this deployment." } : { status: "ok", reason: "Seller-reported customer order records are available." },
+        adminRegistry: { status: "ok", reason: "This response passed the database-backed admin_users registry check." },
+        providerBoundary: { status: "ok", reason: "Only server-verified INR subscription payments feed the finance aggregate." },
+      },
       counts: {
         merchants: Number(financial.data?.sellerCount ?? profiles.count ?? 0),
         stores: Number(financial.data?.storeCount ?? stores.count ?? 0),
