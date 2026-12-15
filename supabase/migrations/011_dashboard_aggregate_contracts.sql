@@ -54,6 +54,7 @@ begin
 end;
 $$;
 
+revoke all on function public.mark_manual_subscription_access() from public;
 drop trigger if exists audit_logs_mark_manual_subscription on public.audit_logs;
 create trigger audit_logs_mark_manual_subscription
 after insert on public.audit_logs
@@ -77,6 +78,7 @@ begin
 end;
 $$;
 
+revoke all on function public.mark_provider_subscription_access() from public;
 drop trigger if exists subscription_payments_mark_provider_access on public.subscription_payments;
 create trigger subscription_payments_mark_provider_access
 after insert or update of status, verified_at on public.subscription_payments
@@ -224,6 +226,7 @@ begin
     and p.currency = 'INR'
     and p.expected_amount_paise = p.amount_paise
     and p.verified_at is not null
+    and ss.access_source = 'provider'
     and p.created_at >= coalesce(p_since, now() - interval '12 months');
 
   select coalesce(jsonb_agg(row_to_json(month_row) order by month_row.month_start), '[]'::jsonb)
@@ -235,6 +238,7 @@ begin
         join public.store_subscriptions ss on ss.id = p.subscription_id
         where p.status = 'captured' and p.currency = 'INR'
           and p.expected_amount_paise = p.amount_paise and p.verified_at is not null
+          and ss.access_source = 'provider'
           and p.created_at >= months.month_start
           and p.created_at < months.month_start + interval '1 month'), 0)::bigint as collections_paise,
       (select count(*)::bigint

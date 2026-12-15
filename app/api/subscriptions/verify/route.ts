@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
     const context = await getStoreContext();
     if (!context.user) return jsonError("You must be logged in to verify this payment.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before verifying payment.", 403, "email_not_verified");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify this payment.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before subscribing.", 404, context.errorCode ?? "store_missing");
 
     const { data: storeSubscriptions, error: subscriptionError } = await context.supabase

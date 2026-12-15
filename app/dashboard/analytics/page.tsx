@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
+import { requireActiveSellerWorkspace } from "@/lib/server/seller-access";
 import AuthConfigNotice from "@/components/AuthConfigNotice";
 import AnalyticsDashboard from "@/components/AnalyticsDashboard";
 
@@ -10,8 +9,6 @@ export const metadata: Metadata = { title: "Analytics | Dashboard", robots: { in
 
 export default async function AnalyticsPage() {
   if (!hasSupabasePublicConfig()) return <AuthConfigNotice />;
-  const { user } = await getCurrentUser();
-  if (!user) redirect("/login/?next=/dashboard/analytics/");
-  if (!user.email_confirmed_at) redirect("/verify-email/");
+  await requireActiveSellerWorkspace("/dashboard/analytics/");
   return <section className="section dashboard-section"><div className="wrap"><AnalyticsDashboard /></div></section>;
 }

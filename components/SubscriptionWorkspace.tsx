@@ -9,6 +9,7 @@ type Subscription = {
   id: string;
   plan_id: string;
   status: string;
+  access_source?: string | null;
   current_period_start?: string | null;
   current_period_end?: string | null;
   expired_at?: string | null;
@@ -22,6 +23,7 @@ export default function SubscriptionWorkspace({ result }: { result?: string }) {
   const [store, setStore] = useState<{ lifecycleStatus: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
 
   async function load() {
     setLoading(true);
@@ -41,13 +43,13 @@ export default function SubscriptionWorkspace({ result }: { result?: string }) {
 
   const current = subscriptions.find((subscription) => subscription.status === "active") ?? subscriptions[0];
   const end = current?.current_period_end ? new Date(current.current_period_end) : null;
-  const active = current?.status === "active" && end && end.getTime() > Date.now();
+  const active = current?.status === "active" && end && end.getTime() > now;
   return <div className="subscription-workspace">
     <div className="workspace-head"><div><span className="eyebrow"><IconZap /> BEEVO subscription</span><h1 className="h-lg" style={{ marginTop: 14 }}>Plan and payment history</h1><p className="lead">Manual renewal for your BEEVO merchant subscription. This is separate from seller-customer order requests.</p></div><div className="order-safe-note"><IconShield /> No recurring mandate</div></div>
     <PaymentStatusMessage result={result} />
     {message && <div className="form-message error" role="alert">{message}</div>}
     <div className="subscription-summary-grid">
-      <article className="card dashboard-card"><span className="feat-icon"><IconShield /></span><h2 className="h-md">Current access</h2>{loading ? <p>Loading verified status…</p> : active ? <><strong className="subscription-active">Active · {current?.plan?.name ?? current?.plan_id}</strong><p>Access through {end?.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.</p><p className="note">Expiry blocks new public purchases but preserves your account, catalogue and orders. Renew to restore access.</p></> : <><strong className="subscription-expired">No active subscription</strong><p>Your seller data is preserved. Choose a term below to start or renew.</p><p className="note">A browser callback never activates access; Razorpay payment, amount, currency and webhook state are verified on BEEVO&apos;s server.</p></>}</article>
+      <article className="card dashboard-card"><span className="feat-icon"><IconShield /></span><h2 className="h-md">Current access</h2>{loading ? <p>Loading verified status…</p> : active ? <><strong className="subscription-active">Active · {current?.plan?.name ?? current?.plan_id}</strong><p>Access through {end?.toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}.</p><p className="note">Expiry preserves your seller data and renewal history, but gated workspace changes remain unavailable until you renew.</p></> : <><strong className="subscription-expired">No active subscription</strong><p>Your seller data is preserved. Choose a term below to start or renew.</p><p className="note">A browser callback never activates access; Razorpay payment, amount, currency and webhook state are verified on BEEVO&apos;s server.</p></>}</article>
       <article className="card dashboard-card"><span className="feat-icon"><IconClock /></span><h2 className="h-md">Store access</h2><p className={`status status-${store?.lifecycleStatus ?? "unknown"}`}>{store?.lifecycleStatus ?? "Loading"}</p><p>Public storefront purchases require a published store and a future verified subscription period.</p></article>
     </div>
     <section className="subscription-renew"><div><span className="eyebrow">Choose a fixed term</span><h2 className="h-md" style={{ marginTop: 10 }}>Renew manually</h2><p>₹299 / 1 month · ₹799 / 3 months · ₹2,499 / 12 months. Same product features on every term.</p></div><SubscriptionPlanPicker /></section>

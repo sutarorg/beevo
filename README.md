@@ -14,7 +14,7 @@ WhatsApp-first online-store builder for Indian small businesses, independent sel
 
 **Phase 5 — implemented in this branch:** verified BEEVO subscriptions through Razorpay, webhook/idempotent settlement, expiry/reconciliation jobs, admin/audit controls, contact outbox, protected cron execution and aggregate analytics. Razorpay is for BEEVO subscriptions only; seller-customer orders still use the customer-controlled WhatsApp handoff. Live provider, database, cron, email and deployment verification remains pending.
 
-**Phase 6/7 — source hardening and release candidate:** migration 006 adds cross-table tenant-integrity and fixed-plan guards; migration 007 adds metadata-only eligible public-image delivery while keeping Storage private. Root/global error recovery, correlation-safe errors, browser identity assets, metadata and release QA documents are included. Live migration/RLS/Storage/provider/browser/deployment acceptance remains pending, so the status is **RELEASE CANDIDATE — BLOCKED**.
+**Phase 6/7/8 — source hardening and release candidate:** migrations 006–007 add cross-table guards and metadata-only eligible public-media delivery while keeping Storage private. Migrations 010–012 add commerce ledgers, aggregate/admin contracts, private profile media, Product Studio presentation/media contracts and the active-subscription entitlement gate. Root/global recovery, correlation-safe errors, browser identity assets, metadata and release QA documents are included. Live migration/RLS/Storage/provider/browser/deployment acceptance remains pending, so the status is **RELEASE CANDIDATE — BLOCKED**.
 
 ## Quick start
 
@@ -32,7 +32,7 @@ Apply migrations in order to a non-production Supabase project:
 
 ```bash
 supabase db push
-# or apply supabase/migrations/001_initial_schema.sql through 007_public_product_image_delivery.sql in filename order
+# or apply supabase/migrations/001_initial_schema.sql through 012_product_studio_profile_entitlements.sql in filename order
 ```
 
 Supabase Auth settings must allow these redirect URLs for the configured site:
@@ -45,7 +45,7 @@ Supabase Auth settings must allow these redirect URLs for the configured site:
 
 Public auth pages: `/signup/`, `/login/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/callback/`.
 
-Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`, `/dashboard/products/`, `/dashboard/products/new/`, `/dashboard/products/{id}/`, `/dashboard/categories/`, `/dashboard/orders/`.
+Protected seller pages: `/onboarding/`, `/dashboard/`, `/dashboard/account/`, `/dashboard/products/`, `/dashboard/products/new/`, `/dashboard/products/{id}/`, `/dashboard/categories/`, `/dashboard/orders/`, `/dashboard/analytics/`, `/dashboard/discounts/`, `/dashboard/store/` and `/dashboard/subscription/`. Subscription management remains reachable for renewal; other seller workspace pages require a future active entitlement.
 
 Public storefront pages use one default implementation: `/store/{slug}/`, `/store/{slug}/products/{productSlug}/`, `/store/{slug}/collections/{categorySlug}/`, `/store/{slug}/cart/`, `/store/{slug}/checkout/` and token-protected `/store/{slug}/order-confirmation/{reference}/`.
 
@@ -54,11 +54,13 @@ API routes use server-side validation and the caller's Supabase cookie session w
 - `/api/auth/signup`, `/api/auth/login`, `/api/auth/logout`
 - `/api/auth/resend-verification`, `/api/auth/forgot-password`, `/api/auth/reset-password`
 - `/api/me`, `/api/profile`, `/api/onboarding`, `/api/onboarding/slug`, `/api/onboarding/logo`
-- `/api/products`, `/api/products/{id}`, publication, categories, options/values, variants, inventory, attributes, input fields, private images and private digital assets
+- `/api/products`, `/api/products/{id}`, publication, categories, options/values, variants, inventory, attributes, input fields, private images/media and private digital assets
 - `/api/store/{slug}/availability`, `/api/store/{slug}/orders`, `/api/orders`, `/api/orders/{id}`, `/api/store/{slug}/analytics`, `/api/analytics`
-- `/api/storefront/images/{imageId}` — server-only eligible public-image delivery; it never exposes a Storage path or makes the private bucket public
+- `/api/products/{id}/media` — Product Studio's private staged image/video upload and signed seller-media contract
+- `/api/storefront/images/{imageId}` and `/api/storefront/media/{mediaId}` — server-only eligible public-media delivery; these routes never expose a Storage path or make the private bucket public
+- `/api/admin/overview` — protected operations diagnostics and separated provider/seller ledgers
 
-The server never accepts a user ID, store ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`; product creation uses `create_product_graph`.
+The server never accepts a user ID, store ID or role from the browser. Ownership is resolved from `auth.uid()`, the `store_members` relationship and RLS. Seller workspace pages and seller APIs fail closed unless the store has a future active subscription; subscription management and onboarding payment recovery remain available so a seller can renew. Signup creates the profile through the `auth.users` database trigger; onboarding creates one store atomically through `create_store_for_current_user`; product creation uses the Product Studio-aware `create_product_graph_with_studio` contract.
 
 ## Docs
 
@@ -74,6 +76,9 @@ The server never accepts a user ID, store ID or role from the browser. Ownership
 - `supabase/migrations/007_public_product_image_delivery.sql` — metadata-only eligible image RPC; private Storage remains private
 - `supabase/migrations/008_onboarding_integrity_repair.sql` — additive onboarding schema, RLS, privilege and PostgREST-cache repair
 - `supabase/migrations/009_r2_logo_and_slug_lifecycle.sql` — fixes authenticated logo persistence, records media backend, enables R2 metadata and keeps pre-subscription slugs available to their owner
+- `supabase/migrations/010_commerce_workspace_additions.sql` — seller order-payment records, commerce workspace contracts and related RLS
+- `supabase/migrations/011_dashboard_aggregate_contracts.sql` — separated provider finance aggregates, manual-access source tracking, secure seller analytics and admin diagnostics contracts
+- `supabase/migrations/012_product_studio_profile_entitlements.sql` — private avatars, Product Studio fields, mixed image/video media and atomic create wrapper
 - `supabase/sql/add_admin_by_email.sql` — administrator-run SQL for adding a verified Auth email to the super-admin registry
 - `docs/beevo/ONBOARDING_DIAGNOSTICS.sql` — read-only live onboarding schema, policy, privilege and migration checks
 - `docs/beevo/DATABASE_SCHEMA_PHASE6.md` — Phase 6 guard rationale and live verification steps
@@ -108,4 +113,4 @@ Phase 4 adds the shared public storefront at `/store/{slug}/`, product details, 
 
 Phase 5 adds a separate verified subscription boundary for the BEEVO merchant account. The server reads one of the three fixed plan prices, verifies Razorpay order/payment/signature/provider state, settles through a protected database function, and supports webhook reconciliation, expiry, admin intervention, contact outbox and protected jobs. No seller-customer payment is introduced.
 
-Apply migrations 001–009 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage/image delivery, inventory concurrency, provider, email, cron, browser and deployment acceptance remain pending until those resources are enabled and the release matrix passes.
+Apply migrations 001–012 in filename order in an isolated non-production Supabase project. Live Auth, RLS, Storage/image delivery, Product Studio media, entitlement enforcement, inventory concurrency, provider, email, cron, browser and deployment acceptance remain pending until those resources are enabled and the release matrix passes.

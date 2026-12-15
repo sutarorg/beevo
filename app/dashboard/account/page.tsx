@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/supabase/server";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
+import { requireActiveSellerWorkspace } from "@/lib/server/seller-access";
 import { createSignedMediaUrl } from "@/lib/server/media-storage";
 import AuthConfigNotice from "@/components/AuthConfigNotice";
 import ProfileForm from "@/components/ProfileForm";
@@ -13,9 +12,7 @@ export const metadata: Metadata = { title: "Account settings", description: "Man
 
 export default async function Page() {
   if (!hasSupabasePublicConfig()) return <AuthConfigNotice />;
-  const { user, supabase } = await getCurrentUser();
-  if (!user) redirect("/login/?next=/dashboard/account/");
-  if (!user.email_confirmed_at) redirect("/verify-email/");
+  const { user, supabase } = await requireActiveSellerWorkspace("/dashboard/account/");
   let { data: profile, error: profileError } = await supabase.from("profiles").select("full_name,whatsapp_number,avatar_storage_bucket,avatar_storage_path").eq("id", user.id).maybeSingle();
   if (profileError) {
     const legacy = await supabase.from("profiles").select("full_name,whatsapp_number").eq("id", user.id).maybeSingle();

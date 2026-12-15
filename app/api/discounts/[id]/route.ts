@@ -25,9 +25,12 @@ function dateValue(value: unknown, field: string) {
 }
 
 async function contextFor(id: string) {
-  const context = await getStoreContext();
+  const context = await getStoreContext({ requireActive: true });
   if (!context.user) return { context, response: jsonError("You must be logged in.", 401, "unauthenticated") };
   if (context.errorCode === "email_not_verified") return { context, response: jsonError("Verify your email before managing discounts.", 403, "email_not_verified") };
+  if (context.errorCode === "subscription_required") return { context, response: jsonError("An active subscription is required for this workspace.", 402, "subscription_required") };
+  if (context.errorCode === "subscription_read_failed") return { context, response: jsonError("We could not verify your subscription access.", 503, "subscription_read_failed") };
+  if (context.errorCode === "store_read_failed") return { context, response: jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed") };
   if (!context.store) return { context, response: jsonError("Create your store before managing discounts.", 404, context.errorCode ?? "store_missing") };
   if (!uuid(id)) return { context, response: jsonError("Discount not found.", 404, "discount_not_found") };
   const { data: discount, error } = await context.supabase.from("store_coupons").select("*").eq("id", id).eq("store_id", context.store.id).maybeSingle();

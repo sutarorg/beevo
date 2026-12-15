@@ -111,7 +111,7 @@ Requires verified Auth and a caller-owned store. Multipart field `file`, limited
 
 ### `PATCH /api/store/lifecycle`
 
-Request `{ "status": "paused" }` (or another allowed lifecycle state). The server resolves the caller's only store and calls the owner-only `transition_store_lifecycle` RPC. It never accepts a store ID. Publishing is rejected unless a verified active subscription exists; suspended stores require support review.
+Request `{ "status": "paused" }` (or another allowed lifecycle state). The server resolves the caller's only store, requires a future active subscription for this seller workspace, and calls the owner-only `transition_store_lifecycle` RPC. It never accepts a store ID. Publishing is also rejected unless a verified active subscription exists; suspended stores require support review. Renewal and first-payment recovery use the subscription/onboarding routes instead.
 
 ## Protected page routes
 

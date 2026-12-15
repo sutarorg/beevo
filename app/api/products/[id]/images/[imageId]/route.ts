@@ -9,9 +9,12 @@ import { InputError } from "@/lib/validation";
 type Params = { params: Promise<{ id: string; imageId: string }> };
 
 async function imageContext(productId: string, imageId: string) {
-  const context = await getStoreContext();
+  const context = await getStoreContext({ requireActive: true });
   if (!context.user) return { context, response: jsonError("You must be logged in.", 401, "unauthenticated") };
   if (context.errorCode === "email_not_verified") return { context, response: jsonError("Verify your email before managing product media.", 403, "email_not_verified") };
+  if (context.errorCode === "subscription_required") return { context, response: jsonError("An active subscription is required for this workspace.", 402, "subscription_required") };
+  if (context.errorCode === "subscription_read_failed") return { context, response: jsonError("We could not verify your subscription access.", 503, "subscription_read_failed") };
+  if (context.errorCode === "store_read_failed") return { context, response: jsonError("We could not load your store to verify workspace access.", 503, "store_read_failed") };
   if (!context.store) return { context, response: jsonError("Create your store first.", 404, context.errorCode ?? "store_missing") };
   const { data: image } = await context.supabase.from("product_images").select("*").eq("id", imageId).eq("product_id", productId).maybeSingle();
   const { data: product } = await context.supabase.from("products").select("id").eq("id", productId).eq("store_id", context.store.id).maybeSingle();

@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-13 UTC
 **Command:** `npm run lint` (`eslint .`)
-**Current result:** exit 0, 0 errors, 72 warnings.
+**Current result:** exit 0, 0 errors, 90 warnings.
 
 The lint command was changed from the removed/incompatible `next lint` entry point to the ESLint flat-config command. Warnings remain visible; they are not hidden with a blanket disable.
 
@@ -10,12 +10,13 @@ The lint command was changed from the removed/incompatible `next lint` entry poi
 
 | Rule | Count | Scope decision |
 |---|---:|---|
-| `@typescript-eslint/no-explicit-any` | 52 | Keep warning-only at database/Supabase response boundaries and legacy integration fixtures for now. Replace with generated Supabase types and narrow JSON schemas in a dedicated typing pass. Do not use `any` for new security-sensitive input without validation. |
-| `react-hooks/set-state-in-effect` | 9 | Keep warning-only while data-loading effects and local-storage hydration are refactored. Validate no stale or duplicate request behaviour in browser tests before changing these components. |
+| `@typescript-eslint/no-explicit-any` | 56 | Keep warning-only at database/Supabase response boundaries and legacy integration fixtures for now. Replace with generated Supabase types and narrow JSON schemas in a dedicated typing pass. Do not use `any` for new security-sensitive input without validation. |
+| `react-hooks/set-state-in-effect` | 18 | Keep warning-only while data-loading effects and local-storage hydration are refactored. Validate no stale or duplicate request behaviour in browser tests before changing these components. |
+| `@next/next/no-img-element` | 5 | Review signed seller/media rendering paths with a trusted loader/`next/image` strategy before public media delivery. |
+| `@typescript-eslint/no-unused-vars` | 4 | Remove unused values during the next component/data-boundary cleanup pass. |
 | `react-hooks/exhaustive-deps` | 4 | Keep visible; stabilize loader callbacks or move data loading to a better server/client boundary during the component refactor. |
-| `@next/next/no-location-assign-relative-destination` | 3 | Replace internal `window.location.assign()` with Next router navigation in a focused client-navigation change. External Razorpay checkout navigation is a separate browser boundary. |
-| `@next/next/no-img-element` | 1 | Review the signed seller-image rendering path with a trusted loader/`next/image` strategy before public media delivery. |
-| `react-hooks/purity` | 1 | Pass a server-provided/current-time value into subscription UI rather than calling `Date.now()` during render. |
+| `jsx-a11y/role-supports-aria-props` | 2 | Review the affected accessible controls during the browser/accessibility pass. |
+| `@next/next/no-location-assign-relative-destination` | 1 | Replace the remaining internal `window.location.assign()` with Next router navigation in a focused client-navigation change. External Razorpay checkout navigation is a separate browser boundary. |
 
 A small cleanup pass removed unused imports, unused route parameters, an unused onboarding field constant, an unnecessary category fetch, and an unused digital-media filename parameter. The remaining warnings are explicitly scoped rather than claimed as resolved.
 

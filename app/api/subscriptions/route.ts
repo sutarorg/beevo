@@ -8,11 +8,12 @@ export async function GET() {
     const context = await getStoreContext();
     if (!context.user) return jsonError("You must be logged in.", 401, "unauthenticated");
     if (context.errorCode === "email_not_verified") return jsonError("Verify your email before viewing subscriptions.", 403, "email_not_verified");
+    if (context.errorCode === "store_read_failed") return jsonError("We could not load your store to verify subscription access.", 503, "store_read_failed");
     if (!context.store) return jsonError("Create your store before viewing subscriptions.", 404, context.errorCode ?? "store_missing");
 
     const { data: subscriptions, error: subscriptionError } = await context.supabase
       .from("store_subscriptions")
-      .select("id,plan_id,status,current_period_start,current_period_end,expired_at,created_at,updated_at")
+      .select("id,plan_id,status,access_source,current_period_start,current_period_end,expired_at,created_at,updated_at")
       .eq("store_id", context.store.id)
       .order("created_at", { ascending: false });
     if (subscriptionError) return jsonError("We could not load subscription history.", 500, "subscription_read_failed");
