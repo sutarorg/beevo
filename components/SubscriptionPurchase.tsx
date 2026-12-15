@@ -19,16 +19,20 @@ declare global {
 }
 
 let checkoutScriptPromise: Promise<void> | null = null;
-function loadRazorpayCheckout() {
+function loadRazorpayCheckout(attempt = 0): Promise<void> {
   if (typeof window === "undefined") return Promise.reject(new Error("Checkout is only available in a browser"));
   if (window.Razorpay) return Promise.resolve();
   if (checkoutScriptPromise) return checkoutScriptPromise;
   checkoutScriptPromise = new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.src = `https://checkout.razorpay.com/v1/checkout.js?retry=${attempt}`;
     script.async = true;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Razorpay Checkout could not load"));
+    script.onload = () => { if (window.Razorpay) resolve(); else reject(new Error("Razorpay Checkout loaded without its API")); };
+    script.onerror = () => {
+      checkoutScriptPromise = null;
+      if (attempt < 2) window.setTimeout(() => loadRazorpayCheckout(attempt + 1).then(resolve, reject), 250 * (attempt + 1));
+      else reject(new Error("Razorpay Checkout could not load after three attempts. Check your connection and try again."));
+    };
     document.head.appendChild(script);
   });
   return checkoutScriptPromise;
@@ -100,7 +104,7 @@ export default function SubscriptionPurchase({ plan, compact = false }: { plan: 
 
   return <div className={compact ? "subscription-purchase compact" : "subscription-purchase"}>
     <button className={`btn ${plan.id === "quarterly" ? "btn-lime" : "btn-dark"}`} type="button" onClick={startPayment} disabled={busy} style={{ width: "100%", marginTop: 16 }}>
-      {busy ? "Opening secure checkout…" : "Choose this term"} {!busy && <IconArrowRight />}
+      {busy ? "Opening secure checkout…" : "Subscribe"} {!busy && <IconArrowRight />}
     </button>
     {message && <p className="form-message error" role="alert">{message} <Link href="/login/">Log in</Link></p>}
     <small className="subscription-safe-note"><IconShield /> Server-verified Razorpay payment · manual renewal · no mandate</small>
@@ -108,7 +112,7 @@ export default function SubscriptionPurchase({ plan, compact = false }: { plan: 
 }
 
 export function SubscriptionPlanPicker() {
-  return <div className="subscription-picker">{PLANS.map((plan) => <div className="card subscription-picker-row" key={plan.id}><div><strong>{plan.name}</strong><span>{formatINR(plan.pricePaise)} · {plan.per}</span><small>{plan.blurb}</small></div><SubscriptionPurchase plan={plan} compact /></div>)}</div>;
+  return <div className="subscription-picker subscription-plan-cards">{PLANS.map((plan) => <article className={`card subscription-picker-row subscription-plan-card ${plan.id === "quarterly" ? "is-featured" : ""}`} key={plan.id}><div><span className="subscription-plan-kicker">{plan.id === "quarterly" ? "Most popular" : "BEEVO plan"}</span><strong>{plan.name}</strong><span>{formatINR(plan.pricePaise)} · {plan.per}</span><small>{plan.blurb}</small></div><SubscriptionPurchase plan={plan} compact /></article>)}</div>;
 }
 
 export function PaymentStatusMessage({ result }: { result: string | undefined }) {

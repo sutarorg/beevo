@@ -53,12 +53,12 @@ describe("production recovery and public media boundaries", () => {
       rpc(name: string, args: Record<string, unknown>) {
         calls.push(`rpc:${name}`);
         expect(args.target_product_ids).toEqual(["product-1"]);
-        return Promise.resolve({ data: [{ id: "image-1", product_id: "product-1", sort_order: 0, is_primary: true, mime_type: "image/png", width: 1200, height: 800 }], error: null });
+        return Promise.resolve({ data: [{ id: "image-1", product_id: "product-1", sort_order: 0, is_primary: true, media_type: "image", mime_type: "image/png", width: 1200, height: 800 }], error: null });
       },
     };
 
     const [product] = await getPublicProducts(supabase as never, "store-1");
-    expect(product.images).toEqual([expect.objectContaining({ id: "image-1", image_url: "/api/storefront/images/image-1/" })]);
+    expect(product.images).toEqual([expect.objectContaining({ id: "image-1", image_url: "/api/storefront/images/image-1/", media_url: "/api/storefront/media/image-1/" })]);
     expect(product.images[0]).not.toHaveProperty("storage_path");
     expect(product.variants[0]).not.toHaveProperty("stock");
     expect(product.variants[0]).not.toHaveProperty("image_id");

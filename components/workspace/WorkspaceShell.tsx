@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BrandMark, IconArrowUpRight, IconChart, IconChevronLeft, IconChevronRight, IconGrid, IconMenu, IconMessage, IconPackage, IconPalette, IconPercent, IconReceipt, IconSettings, IconShield, IconStore, IconTag, IconX } from "@/components/Icons";
+import { BrandMark, IconArrowUpRight, IconChart, IconChevronLeft, IconChevronRight, IconGrid, IconMenu, IconMessage, IconPackage, IconPalette, IconPercent, IconReceipt, IconSettings, IconShield, IconStore, IconTag, IconUser, IconX } from "@/components/Icons";
 import LogoutButton from "@/components/LogoutButton";
 
 type WorkspaceKind = "seller" | "admin";
@@ -14,7 +14,7 @@ type NavItem = {
   exact?: boolean;
   tab?: string;
 };
-type Identity = { email: string | null; fullName: string | null; store?: { slug: string; name: string } | null };
+type Identity = { email: string | null; fullName: string | null; avatarUrl: string | null; store?: { slug: string; name: string } | null };
 
 const sellerNavigation: NavItem[] = [
   { label: "Overview", href: "/dashboard/", icon: IconGrid, exact: true },
@@ -25,7 +25,7 @@ const sellerNavigation: NavItem[] = [
   { label: "Analytics", href: "/dashboard/analytics/", icon: IconChart },
   { label: "Store", href: "/dashboard/store/", icon: IconPalette },
   { label: "Subscription", href: "/dashboard/subscription/", icon: IconShield },
-  { label: "Account", href: "/dashboard/account/", icon: IconSettings },
+  { label: "Account", href: "/dashboard/account/", icon: IconUser },
 ];
 
 const adminNavigation: NavItem[] = [
@@ -85,6 +85,7 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
       setIdentity({
         email: payload.user?.email ?? null,
         fullName: payload.profile?.full_name ?? null,
+        avatarUrl: payload.profile?.avatar_url ?? null,
         store: payload.store ? { slug: payload.store.slug, name: payload.store.name } : null,
       });
     }).catch(() => undefined);
@@ -143,14 +144,15 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
             <BrandMark size={34} />
             <span className="workspace-brand-name">BEEVO</span>
           </Link>
-          <button ref={closeButtonRef} className="workspace-close" type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation">
-            <IconX />
-          </button>
+          <div className="workspace-head-actions">
+            <button className="workspace-collapse" type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+              {collapsed ? <IconChevronRight /> : <IconChevronLeft />}
+            </button>
+            <button ref={closeButtonRef} className="workspace-close" type="button" onClick={() => setDrawerOpen(false)} aria-label="Close navigation">
+              <IconX />
+            </button>
+          </div>
         </div>
-        <button className="workspace-collapse" type="button" onClick={toggleCollapsed} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} title={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-          {collapsed ? <IconChevronRight /> : <IconChevronLeft />}
-          <span>{collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
-        </button>
         <p className="workspace-sidebar-label">{kind === "admin" ? "Operations" : "Workspace"}</p>
         <nav className="workspace-nav" aria-label="Workspace sections">
           {navigation.map((item) => {
@@ -161,7 +163,7 @@ export default function WorkspaceShell({ kind, children }: { kind: WorkspaceKind
         </nav>
         <div className="workspace-sidebar-foot">
           <Link className="workspace-identity" href={kind === "admin" ? "/admin/" : "/dashboard/account/"} onClick={() => setDrawerOpen(false)} title={collapsed ? displayName : undefined}>
-            <span className="workspace-avatar" aria-hidden="true">{initial}</span>
+            <span className="workspace-avatar" aria-hidden="true">{identity?.avatarUrl ? <img src={identity.avatarUrl} alt="" /> : initial}</span>
             <span className="workspace-identity-copy"><strong>{displayName}</strong><small>{kind === "admin" ? "Administrator" : "Seller account"}</small></span>
           </Link>
           <Link className="workspace-site-link" href={kind === "admin" ? "/dashboard/" : "/"} onClick={() => setDrawerOpen(false)}><IconArrowUpRight /> <span>{kind === "admin" ? "Seller dashboard" : "Back to BEEVO site"}</span></Link>

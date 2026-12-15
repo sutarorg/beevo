@@ -3,7 +3,7 @@ import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { getStoreContext } from "@/lib/server/store";
 import { readProductGraph } from "@/lib/server/products";
 import { InputError, cleanText } from "@/lib/validation";
-import { validateAttributes, validateMaxVariants, validateOptions, validateProductSlug, validateProductType, validatePricePaise, optionalPricePaise, optionalSku, optionalUuid, validateStock } from "@/lib/product-validation";
+import { validateAttributes, validateCtaAction, validateMaxVariants, validateOptions, validateProductSlug, validateProductType, validatePricePaise, validateSizeChart, validateStorefrontTemplate, optionalPricePaise, optionalSku, optionalUuid, validateStock } from "@/lib/product-validation";
 
 function errorResponse(error: unknown, fallback: string) {
   if (error instanceof InputError) return jsonError(error.message, 400, "validation_error", error.field);
@@ -49,6 +49,9 @@ export async function POST(request: NextRequest) {
     const options = validateOptions(body.options);
     validateMaxVariants(options);
     const attributes = validateAttributes(body.attributes);
+    const storefrontTemplate = validateStorefrontTemplate(body.storefrontTemplate ?? body.storefront_template);
+    const ctaAction = validateCtaAction(body.ctaAction ?? body.cta_action);
+    const sizeChart = validateSizeChart(body.sizeChart ?? body.size_chart);
     const rawInventoryTracking = body.inventoryTracking ?? body.inventory_tracking ?? body.track_inventory;
     const rawAvailable = body.available;
     if (rawInventoryTracking !== undefined && typeof rawInventoryTracking !== "boolean") throw new InputError("Inventory tracking must be true or false", "inventoryTracking");
@@ -59,7 +62,7 @@ export async function POST(request: NextRequest) {
     const initialStock = rawInitialStock === undefined || rawInitialStock === null || rawInitialStock === "" ? 0 : validateStock(rawInitialStock);
     if (initialStock > 0 && !inventoryTracking) throw new InputError("Enable inventory tracking before adding opening stock", "initialStock");
 
-    const { data: createdProductId, error: productError } = await context.supabase.rpc("create_product_graph", {
+    const { data: createdProductId, error: productError } = await context.supabase.rpc("create_product_graph_with_studio", {
       p_name: name,
       p_slug: slug,
       p_description: description || null,
@@ -73,6 +76,9 @@ export async function POST(request: NextRequest) {
       p_options: options,
       p_attributes: attributes,
       p_initial_stock: initialStock,
+      p_storefront_template: storefrontTemplate,
+      p_cta_action: ctaAction,
+      p_size_chart: sizeChart,
     });
     if (productError || !createdProductId) {
       if (productError?.code === "23505") return jsonError("A product with that URL already exists in this store.", 409, "product_slug_exists", "slug");

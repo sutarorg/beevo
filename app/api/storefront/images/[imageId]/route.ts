@@ -30,7 +30,7 @@ export async function GET(request: Request, { params }: Params) {
     const admin = createAdminClient();
     const { data: image, error: imageError } = await admin
       .from("product_images")
-      .select("id,product_id,storage_bucket,storage_path,mime_type")
+      .select("id,product_id,storage_bucket,storage_path,mime_type,media_type,updated_at")
       .eq("id", imageId)
       .maybeSingle();
     if (imageError || !image || !["product-media", "r2-media"].includes(image.storage_bucket)) return jsonError("Image not found.", 404, "image_not_found", undefined, requestId);
@@ -49,9 +49,10 @@ export async function GET(request: Request, { params }: Params) {
       : `${product.store_id}/products/${product.id}/`;
     if (!image.storage_path.startsWith(expectedPrefix) || image.storage_path.includes("..")) return jsonError("Image not found.", 404, "image_not_found", undefined, requestId);
 
-    const { data: eligible, error: eligibilityError } = await admin.rpc("is_public_product", { target_product_id: product.id });
-    if (eligibilityError || !eligible) return jsonError("Image not found.", 404, "image_not_found", undefined, requestId);
+    const { data: publicRows, error: publicError } = await admin.rpc("get_public_product_images", { target_product_ids: [product.id] });
+    if (publicError || !Array.isArray(publicRows) || !publicRows.some((row: { id?: string }) => row.id === image.id)) return jsonError("Image not found.", 404, "image_not_found", undefined, requestId);
 
+    if (image.media_type && image.media_type !== "image") return jsonError("Image not found.", 404, "image_not_found", undefined, requestId);
     const contentType = safeImageContentType(image.mime_type, image.storage_path);
     if (!contentType) return jsonError("Image is temporarily unavailable.", 404, "image_unavailable", undefined, requestId);
     const file = await readMedia(admin, image.storage_bucket, image.storage_path);

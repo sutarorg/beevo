@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Admin operations", robots: { index: 
 export default async function AdminPage() {
   if (!hasSupabasePublicConfig()) return <AuthConfigNotice />;
   const result = await getAdminContext();
-  if (result.error === "unauthenticated") redirect("/login/?next=/admin/");
+  if (result.error === "unauthenticated") redirect("/admin/login/?next=/admin/");
   if (result.error) {
     const access = adminErrorResponse(result.error);
     const title = result.error === "unverified" ? "Verify your email first." : result.error === "unregistered" ? "Administrator registration is missing." : result.error === "disabled" ? "Administrator access is disabled." : result.error === "configuration" ? "Admin configuration is unavailable." : result.error === "unavailable" ? "Admin registry is temporarily unavailable." : "Super-admin access required.";

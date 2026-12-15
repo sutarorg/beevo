@@ -45,11 +45,11 @@ Product and category pages preserve the same Plus Jakarta Sans, forest/lime toke
 - Product detail uses stacked cards for core details, integer-paise pricing/availability, private image controls, private digital assets, relational seller-defined options, variant/inventory table, informational attributes and customer input fields.
 - `/dashboard/categories/` uses a two-column desktop layout that stacks on mobile, with accessible labels, status badges, inline edit, archive/restore and keyboard-visible reorder controls.
 - Product/media tables scroll rather than overflow on narrow screens; all mutations expose disabled/loading and status/error states. Image alt text comes from sanitized seller metadata and signed URLs are seller-only.
-- Public `/store/{slug}/` uses the default storefront theme and shows only eligible persisted products. It provides a truthful WhatsApp enquiry handoff; it does not promise automatic digital delivery.
+- Public `/store/{slug}/` shows only eligible persisted products. Product Studio may choose one of three server-allowlisted presentation templates (`standard`, `gallery`, `minimal`); sellers cannot inject HTML/CSS/JavaScript. It provides a truthful WhatsApp enquiry handoff and does not promise automatic digital delivery.
 
 ## Phase 4 public storefront and order workspace
 
-Phase 4 keeps the Phase 1/3 design system: Plus Jakarta Sans, forest/lime palette, rounded cards, pill buttons, inline SVG icons and the same 960px/560px responsive breakpoints. There is exactly one default storefront presentation; there are no theme selectors, theme IDs or alternative templates.
+Phase 4 keeps the Phase 1/3 design system: Plus Jakarta Sans, forest/lime palette, rounded cards, pill buttons, inline SVG icons and the same 960px/560px responsive breakpoints. There is one shared storefront implementation with three bounded Product Studio presentation classes; there are no arbitrary theme IDs, custom templates or seller-authored markup.
 
 - `/store/{slug}/` uses a dark storefront header, public catalogue cards, published collection chips and a visible cart action. Product cards link to `/products/{productSlug}/`; there is no private media placeholder exposed as a file URL.
 - Product detail uses a split desktop layout that stacks on mobile. It presents active public attributes, option selects, customer-input fields, current display price and a quantity control. “Add to cart” is explicit that price/availability are checked again and no stock is reserved.

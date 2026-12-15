@@ -3,7 +3,7 @@ import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { getStoreContext } from "@/lib/server/store";
 import { readProductGraph } from "@/lib/server/products";
 import { InputError, cleanText } from "@/lib/validation";
-import { optionalPricePaise, optionalSku, optionalUuid, validateProductSlug, validateProductType, validatePricePaise } from "@/lib/product-validation";
+import { optionalPricePaise, optionalSku, optionalUuid, validateCtaAction, validateProductSlug, validateProductType, validatePricePaise, validateSizeChart, validateStorefrontTemplate } from "@/lib/product-validation";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -64,6 +64,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     if (body.compareAtPricePaise !== undefined || body.compare_at_price_paise !== undefined || body.compareAtPrice !== undefined || body.compare_at_price !== undefined) updates.compare_at_price_paise = body.compareAtPricePaise !== undefined ? optionalPricePaise(body.compareAtPricePaise, "Compare-at price") : body.compare_at_price_paise !== undefined ? optionalPricePaise(body.compare_at_price_paise, "Compare-at price") : optionalPricePaise(body.compareAtPrice ?? body.compare_at_price, "Compare-at price");
     if (updates.base_price_paise !== undefined && updates.compare_at_price_paise !== null && updates.compare_at_price_paise !== undefined && Number(updates.compare_at_price_paise) < Number(updates.base_price_paise)) return jsonError("Compare-at price must be at least the base price.", 400, "price_invalid");
     if (body.sku !== undefined) updates.sku = optionalSku(body.sku);
+    if (body.storefrontTemplate !== undefined || body.storefront_template !== undefined) updates.storefront_template = validateStorefrontTemplate(body.storefrontTemplate ?? body.storefront_template);
+    if (body.ctaAction !== undefined || body.cta_action !== undefined) updates.cta_action = validateCtaAction(body.ctaAction ?? body.cta_action);
+    if (body.sizeChart !== undefined || body.size_chart !== undefined) updates.size_chart = validateSizeChart(body.sizeChart ?? body.size_chart);
     if (body.inventoryTracking !== undefined || body.inventory_tracking !== undefined || body.track_inventory !== undefined) {
       const value = body.inventoryTracking ?? body.inventory_tracking ?? body.track_inventory;
       if (typeof value !== "boolean") throw new InputError("Inventory tracking must be true or false", "inventoryTracking");
