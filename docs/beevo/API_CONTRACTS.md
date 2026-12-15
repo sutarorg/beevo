@@ -61,7 +61,7 @@ Requires the current Auth user. Returns a minimal current-user/profile shape:
 ```json
 {
   "user": { "id": "…", "email": "…", "emailConfirmedAt": "…" },
-  "profile": { "id": "…", "email": "…", "full_name": "…", "whatsapp_number": "…" }
+  "profile": { "id": "…", "email": "…", "full_name": "…", "whatsapp_number": "…", "avatar_url": "https://signed.example/…" }
 }
 ```
 
@@ -70,6 +70,10 @@ Raw Auth metadata, tokens and roles are not returned.
 ### `PATCH /api/profile`
 
 Request may contain `{ "fullName": "…", "whatsappNumber": "…" }`. Updates only the row whose ID is the validated current user. No arbitrary profile ID is accepted.
+
+### `POST/DELETE /api/profile/avatar`
+
+Multipart `POST` accepts one byte-sniffed JPG, PNG or WebP up to 4 MB. The object is private in `profile-assets` or the logical private R2 bucket, and the response contains only a short-lived signed `avatarUrl`; raw storage paths never reach the browser. `DELETE` clears only the authenticated caller’s avatar metadata and performs best-effort object cleanup.
 
 ## Onboarding
 
@@ -132,11 +136,11 @@ All mutation routes require same-origin cookies, resolve the caller's store serv
 
 | Route | Contract |
 |---|---|
-| `GET/POST /api/products` | Seller graph list or atomic create. Create accepts `physical`, `digital`, or `hybrid`; store-scoped slug; description/category; integer paise price; optional compare-at/SKU; availability/inventory tracking; relational options and informational attributes. New products are drafts. |
-| `GET/PATCH/DELETE /api/products/:id` | Tenant-scoped graph read/update or soft archive. Delete never removes historical product rows. |
+| `GET/POST /api/products` | Seller graph list or atomic create. Create accepts `physical`, `digital`, or `hybrid`; store-scoped slug; description/category; integer paise price; optional compare-at/SKU; availability/inventory tracking; relational options and informational attributes; allowlisted `storefrontTemplate`, `ctaAction` and bounded `sizeChart`. New products are drafts. |
+| `GET/PATCH/DELETE /api/products/:id` | Tenant-scoped graph read/update or soft archive. PATCH persists the same allowlisted storefront template/CTA and bounded size-chart fields. Delete never removes historical product rows. |
 | `PATCH /api/products/:id/publication` | `draft`, `published`, or `archived`; publication is database-gated and public visibility additionally requires an eligible store and sellable variant. |
 | `GET/POST/PATCH /api/categories` and `PATCH/DELETE /api/categories/:id` | Store-scoped category CRUD, slug conflict handling, publication/archive status and soft archive. `PATCH /api/categories/reorder` uses an atomic ordered ID list. |
-| `GET/POST/PATCH/DELETE /api/products/:id/images` | Multipart byte-sniffed private image upload/list/reorder, plus signed seller URLs. `/images/:imageId` supports primary selection, replacement and removal. |
+| `GET/POST/PATCH /api/products/:id/media` | Multipart byte-sniffed private image/video upload/list/reorder, signed seller URLs, max 20 media items, image/video byte limits and ownership checks. `/media/:mediaId` supports primary selection, alt-text update and removal. The legacy `/images` contract remains for old image-only clients. |
 | `GET/POST/DELETE /api/products/:id/digital-assets` | Private digital asset upload/list/removal, signed seller URLs, 50 MB byte/content limit; V1 fulfilment remains manual. |
 | `/api/products/:id/options` and `/options/:optionId/values` | Seller-defined option/value CRUD/archive, case-insensitive duplicate rejection and Cartesian-product limit. |
 | `/api/products/:id/variants*` | Valid combination generation, variant price/SKU/availability/image updates, atomic inventory adjustments and immutable history reads. |
@@ -146,13 +150,14 @@ Prices are bounded integer paise only. Browser-declared MIME types, filenames, u
 
 ## Phase 4 public storefront and checkout
 
-All public storefront pages use the same default implementation; there are no theme IDs, selectors, marketplaces or alternate templates.
+All public storefront pages use one shared implementation with server-allowlisted Product Studio presentation classes; there are no theme IDs, seller-authored templates, marketplaces or arbitrary selectors.
 
 | Route | Contract |
 |---|---|
 | `GET /api/store/:slug/availability` | Returns only a state label: `published`, `unpublished`, `paused`, `subscription_expired`, `suspended`, `setup_incomplete` or `not_found`. It returns no seller/profile/subscription detail; suspension has no reason. |
 | `GET /store/:slug` | Reads only an eligible published store, its published categories and products with active/sellable variants. Private seller profiles, unpublished/archive rows, digital files, private media and subscription/payment fields are not returned. |
-| `GET /store/:slug/products/:productSlug` | Reads one eligible published product, active public attributes, purchase options/values, customer-input fields and sellable variants. The page never receives private Storage paths or digital asset contents. |
+| `GET /store/:slug/products/:productSlug` | Reads one eligible published product, active public attributes, purchase options/values, customer-input fields and sellable variants. The page never receives private Storage paths or digital asset contents. Product Studio fields render only through the allowlisted template/CTA/size-chart contract. |
+| `GET /api/storefront/images/:imageId` and `/api/storefront/media/:mediaId` | Server-only, eligibility-checked streaming routes for private public-product image/video objects. The metadata RPC exposes only safe media metadata; bucket/path values remain private and ineligible products fail closed. |
 | `GET /store/:slug/collections/:categorySlug` | Filters the same public catalogue by one published, non-archived category. |
 | `GET /store/:slug/cart` | Browser-local convenience state only. It stores catalogue IDs and display hints; it never reserves/decrements stock and does not establish an order. |
 | `POST /api/store/:slug/orders` | JSON `{ items: [{ productId, variantId, optionValueIds, quantity, customInputs }], customer: { name, whatsappNumber, email?, notes?, deliveryAddress? }, idempotencyKey }`. The API/database boundary re-reads ownership, publication, options, input fields, prices, availability and stock. Physical/hybrid items require a complete address; digital-only items do not. Prices/totals sent by a browser are ignored. |

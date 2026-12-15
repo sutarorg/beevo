@@ -99,3 +99,34 @@ export function validateMaxVariants(options: OptionInput[]) {
   if (count > MAX_VARIANTS) throw new InputError(`Those options would create ${count} variants. Use no more than ${MAX_VARIANTS}`, "options");
   return count;
 }
+
+export function validateStorefrontTemplate(value: unknown) {
+  if (value === undefined || value === null || value === "") return "standard" as const;
+  if (typeof value !== "string" || !["standard", "gallery", "minimal"].includes(value)) throw new InputError("Choose a valid storefront template", "storefrontTemplate");
+  return value as "standard" | "gallery" | "minimal";
+}
+
+export function validateCtaAction(value: unknown) {
+  if (value === undefined || value === null || value === "") return "add_to_cart" as const;
+  if (typeof value !== "string" || !["add_to_cart", "whatsapp"].includes(value)) throw new InputError("Choose a valid product CTA", "ctaAction");
+  return value as "add_to_cart" | "whatsapp";
+}
+
+export function validateSizeChart(value: unknown) {
+  if (value === undefined || value === null || value === "") return null;
+  if (!Array.isArray(value) || value.length > 50) throw new InputError("Size chart must contain up to 50 rows", "sizeChart");
+  return value.map((raw, index) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new InputError(`Size chart row ${index + 1} is invalid`, "sizeChart");
+    const row = raw as Record<string, unknown>;
+    const label = cleanText(row.label, "Size label", 1, 40);
+    const measurements = row.measurements;
+    if (!measurements || typeof measurements !== "object" || Array.isArray(measurements)) throw new InputError(`Size chart row ${index + 1} needs measurements`, "sizeChart");
+    const safeMeasurements: Record<string, string> = {};
+    for (const [key, measurement] of Object.entries(measurements as Record<string, unknown>)) {
+      if (!/^[a-zA-Z0-9 _-]{1,40}$/.test(key) || typeof measurement !== "string" || measurement.trim().length > 40) throw new InputError("Size chart measurements are invalid", "sizeChart");
+      safeMeasurements[key.trim()] = measurement.trim();
+    }
+    if (!Object.keys(safeMeasurements).length) throw new InputError(`Size chart row ${index + 1} needs measurements`, "sizeChart");
+    return { label, measurements: safeMeasurements };
+  });
+}

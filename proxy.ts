@@ -5,6 +5,7 @@ import { getSupabasePublicConfig } from "@/lib/supabase/config";
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
 
 function isProtectedPath(pathname: string) {
+  if (pathname === "/admin/login" || pathname === "/admin/login/") return false;
   return PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 

@@ -26,6 +26,9 @@ type PublicProductRow = {
   inventory_tracking: boolean;
   available: boolean;
   category_id: string | null;
+  storefront_template?: "standard" | "gallery" | "minimal" | null;
+  cta_action?: "add_to_cart" | "whatsapp" | null;
+  size_chart?: Array<{ label: string; measurements: Record<string, string> }> | null;
 };
 
 type PublicVariantRow = {
@@ -45,12 +48,14 @@ type PublicImageRow = {
   product_id: string;
   sort_order: number;
   is_primary: boolean;
+  media_type?: "image" | "video" | null;
   mime_type: string | null;
   width: number | null;
   height: number | null;
+  alt_text?: string | null;
 };
 
-export type PublicProductImage = PublicImageRow & { image_url: string };
+export type PublicProductImage = PublicImageRow & { image_url: string; media_url: string };
 
 /**
  * Resolve only an eligible public store. The explicit RPC check matters when a
@@ -114,7 +119,7 @@ export async function getPublicCategories(supabase: SupabaseClient, storeId: str
 export async function getPublicProducts(supabase: SupabaseClient, storeId: string, options: { categoryId?: string; productSlug?: string } = {}) {
   let query = supabase
     .from("products")
-    .select("id,name,slug,description,product_type,base_price_paise,compare_at_price_paise,inventory_tracking,available,category_id")
+    .select("id,name,slug,description,product_type,base_price_paise,compare_at_price_paise,inventory_tracking,available,category_id,storefront_template,cta_action,size_chart")
     .eq("store_id", storeId)
     .eq("publication_status", "published")
     .eq("is_active", true)
@@ -151,7 +156,8 @@ export async function getPublicProducts(supabase: SupabaseClient, storeId: strin
   for (const image of images) {
     imageMap.set(image.product_id, [...(imageMap.get(image.product_id) ?? []), {
       ...image,
-      image_url: `/api/storefront/images/${image.id}/`,
+      image_url: `/api/storefront/${image.media_type === "video" ? "media" : "images"}/${image.id}/`,
+      media_url: `/api/storefront/media/${image.id}/`,
     }]);
   }
   return products.map((product) => ({

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectDigitalAsset } from "@/lib/digital-media";
 import { detectImage } from "@/lib/media";
 import { MAX_PRODUCT_PRICE_PAISE, MAX_VARIANTS } from "@/lib/products";
-import { validateMaxVariants, validateOptions, validatePricePaise, validateProductSlug, validateStock } from "@/lib/product-validation";
+import { validateCtaAction, validateMaxVariants, validateOptions, validatePricePaise, validateProductSlug, validateSizeChart, validateStock, validateStorefrontTemplate } from "@/lib/product-validation";
 import { InputError } from "@/lib/validation";
 
 describe("Phase 3 product validation", () => {
@@ -21,6 +21,14 @@ describe("Phase 3 product validation", () => {
     expect(() => validateOptions([{ name: "Finish", values: ["Matte", "matte"] }])).toThrow(/unique/i);
     expect(() => validateOptions([{ name: "Finish", values: ["Matte"] }, { name: "finish", values: ["Glossy"] }])).toThrow(/unique/i);
     expect(() => validateMaxVariants([{ name: "A", values: Array.from({ length: MAX_VARIANTS + 1 }, (_, index) => String(index)) }])).toThrow(/variants/i);
+  });
+  it("keeps Product Studio presentation data bounded and allowlisted", () => {
+    expect(validateStorefrontTemplate(undefined)).toBe("standard");
+    expect(validateCtaAction("whatsapp")).toBe("whatsapp");
+    expect(validateSizeChart([{ label: "S", measurements: { Chest: "36 in" } }])).toEqual([{ label: "S", measurements: { Chest: "36 in" } }]);
+    expect(() => validateStorefrontTemplate("custom-html")).toThrow(InputError);
+    expect(() => validateCtaAction("javascript")).toThrow(InputError);
+    expect(() => validateSizeChart([{ label: "S", measurements: { "<script>": "bad" } }])).toThrow(InputError);
   });
 });
 

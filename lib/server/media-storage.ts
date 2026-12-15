@@ -14,7 +14,7 @@ import {
 
 export { R2_MEDIA_BUCKET };
 
-export type LegacyMediaBucket = "store-assets" | "product-media" | "digital-assets";
+export type LegacyMediaBucket = "store-assets" | "product-media" | "digital-assets" | "profile-assets";
 export type MediaBucket = LegacyMediaBucket | typeof R2_MEDIA_BUCKET;
 
 type MediaBody = Blob | AsyncIterable<Uint8Array>;
