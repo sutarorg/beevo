@@ -1,4 +1,4 @@
-import { getAdminContext, adminErrorResponse } from "@/lib/server/admin";
+import { getAdminContext, adminErrorResponse, isAdminConfigurationError } from "@/lib/server/admin";
 import { jsonError, jsonOk } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +43,10 @@ export async function GET() {
     if (financial.error && ["42883", "PGRST202"].includes(financialCode)) {
       return jsonError("The admin financial aggregate migration is not applied on this environment yet.", 503, "admin_financial_contract_unavailable");
     }
-    if (firstError?.error || financial.error || (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error))) {
-      console.error("admin overview query failed", firstError?.error ?? financial.error ?? sellerPayments.error);
+    const overviewError = firstError?.error ?? financial.error ?? (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error) ? sellerPayments.error : null);
+    if (overviewError) {
+      console.error("admin overview query failed", overviewError);
+      if (isAdminConfigurationError(overviewError)) return jsonError("Admin overview is not configured. Apply the admin registry migrations and grant the server service-role read privileges.", 503, "admin_not_configured");
       return jsonError("The admin overview could not be loaded.", 500, "admin_read_failed");
     }
     const sellerPaymentRows = sellerPayments.error ? [] : sellerPayments.data ?? [];

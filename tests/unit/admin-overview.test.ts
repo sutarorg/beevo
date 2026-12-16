@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOptionalPhase10ReadError } from "@/app/api/admin/overview/route";
+import { isAdminConfigurationError } from "@/lib/server/admin";
 
 describe("admin overview optional commerce ledger", () => {
   it.each([
@@ -19,5 +20,9 @@ describe("admin overview optional commerce ledger", () => {
     expect(isOptionalPhase10ReadError({ code: "PGRST205", message: "Could not find public.profiles" })).toBe(false);
     expect(isOptionalPhase10ReadError({ code: "XX000", message: "seller_payment_records database timeout" })).toBe(false);
     expect(isOptionalPhase10ReadError(null)).toBe(false);
+  });
+
+  it("classifies a missing server-role grant as deployment configuration", () => {
+    expect(isAdminConfigurationError({ code: "42501", message: "permission denied for table profiles" })).toBe(true);
   });
 });
