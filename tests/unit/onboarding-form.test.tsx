@@ -53,6 +53,24 @@ describe("OnboardingForm state machine", () => {
     expect(screen.getByText("Contact")).toBeVisible();
   });
 
+  it("keeps the reserved-store activation steps readable and removes the old payment-status footer", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({
+      user: { email: "seller@example.com" },
+      draft: null,
+      store: { id: "store-1", name: "Aster Store", slug: "aster-store", lifecycle_status: "unpublished", is_published: false },
+      subscription: null,
+      paymentRequired: true,
+    })));
+    render(<OnboardingForm />);
+
+    expect(await screen.findByRole("heading", { name: "Your store is reserved." })).toBeVisible();
+    expect(screen.getByText("Store details saved")).toBeVisible();
+    expect(screen.getByText("Payment verification")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Refresh payment status" })).not.toBeInTheDocument();
+    expect(screen.queryByText("You cannot enter the dashboard until verification succeeds.")).not.toBeInTheDocument();
+    expect(screen.getAllByText("Razorpay payment")).toHaveLength(3);
+  });
+
   it("does not advance or show success before the server confirms a save", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response(emptyLoad))

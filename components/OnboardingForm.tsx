@@ -399,12 +399,14 @@ export default function OnboardingForm() {
   if (paymentRequired) {
     return <div className="onboarding-shell onboarding-payment-shell">
       <div className="onboarding-head"><div><span className="eyebrow"><IconShield /> Secure activation</span><h1 className="h-lg" style={{ marginTop: 16 }}>Your store is reserved.</h1><p className="lead">{existingStore?.name ? `${existingStore.name} is ready for activation.` : "Your store details are saved."} Complete one manual BEEVO subscription payment to unlock the seller dashboard.</p></div><div className="onboarding-progress"><strong>100%</strong><span>setup saved</span><div className="progress-track"><i style={{ width: "100%" }} /></div></div></div>
-      <div className="onboarding-steps" aria-label="Onboarding steps"><span className="onboarding-payment-step"><IconCheck /> Store details saved</span><span className="onboarding-payment-step is-current"><IconShield /> Payment verification</span></div>
+      <div className="onboarding-payment-steps" aria-label="Activation steps">
+        <div className="onboarding-payment-step"><span className="onboarding-payment-step-icon"><IconCheck /></span><span>Store details saved</span></div>
+        <div className="onboarding-payment-step is-current"><span className="onboarding-payment-step-icon"><IconShield /></span><span>Payment verification</span></div>
+      </div>
       <div className="card onboarding-payment-card">
         <PaymentStatusMessage result={paymentResult} />
         <div className="onboarding-payment-copy"><span className="overview-card-label">No free plan or trial</span><h2 className="h-md">Choose a fixed paid term</h2><p>Razorpay is used only for the BEEVO merchant subscription. The server checks the plan, amount, currency, signature and provider payment before activating access.</p>{subscription?.status === "expired" && <p className="note">Your previous subscription has expired. Renewing preserves your catalogue and does not republish a store that you intentionally paused.</p>}</div>
         <SubscriptionPlanPicker redirectTo={`/onboarding/?next=${encodeURIComponent(returnPath)}`} />
-        <div className="onboarding-payment-actions"><button className="btn btn-ghost" type="button" onClick={() => void loadDraft()}>Refresh payment status</button><span><IconShield /> You cannot enter the dashboard until verification succeeds.</span></div>
       </div>
     </div>;
   }
