@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
 import { createAdminClient, getCurrentUser } from "@/lib/supabase/server";
-import { isSupabaseConfigError, jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
+import { isAdminConfigurationError } from "@/lib/server/admin";
+import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -28,12 +29,13 @@ export async function POST(request: NextRequest) {
     const { data, error } = await admin.rpc("bootstrap_super_admin", { p_user_id: user.id });
     if (error) {
       console.error("admin bootstrap failed", error);
+      if (isAdminConfigurationError(error)) return jsonError("Admin bootstrap is not configured. Apply the admin registry migrations and verify the server service-role key.", 503, "admin_not_configured");
       return jsonError("The administrator could not be bootstrapped.", 500, "admin_bootstrap_failed");
     }
     if (data !== true && !(Array.isArray(data) && data[0] === true)) return jsonError("An administrator already exists. No changes were made.", 409, "admin_already_bootstrapped");
     return jsonOk({ ok: true, message: "This account is now the first super-admin." });
   } catch (error) {
-    if (isSupabaseConfigError(error)) return jsonError("Admin bootstrap is not configured on this environment yet.", 503, "admin_not_configured");
+    if (isAdminConfigurationError(error)) return jsonError("Admin bootstrap is not configured. Apply the admin registry migrations and verify the server service-role key.", 503, "admin_not_configured");
     console.error("admin bootstrap route failed", error);
     return jsonError("The administrator could not be bootstrapped.", 500, "admin_bootstrap_failed");
   }
