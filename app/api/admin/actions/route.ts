@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getAdminContext, adminErrorResponse } from "@/lib/server/admin";
+import { getAdminContext, adminErrorResponse, isAdminConfigurationError } from "@/lib/server/admin";
 import { jsonError, jsonOk, requireSameOrigin } from "@/lib/http";
 import { InputError, cleanText, validatePlanId } from "@/lib/validation";
 import { optionalUuid } from "@/lib/product-validation";
@@ -33,6 +33,7 @@ export async function POST(request: NextRequest) {
       if (error) {
         const lower = error.message.toLowerCase();
         if (error.code === "42501" || lower.includes("subscription") || lower.includes("authorization")) return jsonError("The lifecycle intervention is not allowed.", 403, "admin_action_denied");
+        if (isAdminConfigurationError(error)) return jsonError("Admin actions are not configured. Apply the admin registry migrations and verify the server service-role key.", 503, "admin_not_configured");
         if (error.code === "P0002") return jsonError("Store not found.", 404, "store_not_found");
         return jsonError("The lifecycle intervention could not be applied.", 400, "admin_action_failed");
       }
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
       });
       if (error) {
         if (error.code === "42501") return jsonError("The subscription intervention is not allowed.", 403, "admin_action_denied");
+        if (isAdminConfigurationError(error)) return jsonError("Admin actions are not configured. Apply the admin registry migrations and verify the server service-role key.", 503, "admin_not_configured");
         if (error.code === "P0002") return jsonError("Store not found.", 404, "store_not_found");
         return jsonError("The subscription intervention could not be applied.", 400, "admin_action_failed");
       }
