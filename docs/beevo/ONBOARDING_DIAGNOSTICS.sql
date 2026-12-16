@@ -119,8 +119,9 @@ where schemaname = 'storage'
   and policyname like '%store_assets%'
 order by policyname;
 
--- 9. Authenticated onboarding/subscription read contract. Migration 015 adds
--- these table grants; RLS still limits rows to the authenticated seller.
+-- 9. Authenticated onboarding/subscription/dashboard read contract.
+-- Migrations 015 and 016 add these table grants; RLS still limits rows to the
+-- authenticated seller.
 select
   table_name,
   has_table_privilege('authenticated', format('public.%I', table_name), 'select') as authenticated_can_select
@@ -128,7 +129,11 @@ from (values
   ('store_members'),
   ('subscription_plans'),
   ('store_subscriptions'),
-  ('subscription_payments')
+  ('subscription_payments'),
+  ('orders'),
+  ('order_items'),
+  ('products'),
+  ('analytics_events')
 ) as required(table_name)
 order by table_name;
 
