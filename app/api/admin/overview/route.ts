@@ -3,10 +3,11 @@ import { jsonError, jsonOk } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
-function isOptionalPhase10ReadError(error: { code?: string; message?: string } | null) {
+export function isOptionalPhase10ReadError(error: { code?: string; message?: string } | null) {
   if (!error) return false;
+  const code = (error.code ?? "").toLowerCase();
   const message = (error.message ?? "").toLowerCase();
-  return ["42p01", "42703", "pgrst204", "pgrst205"].includes(error.code ?? "")
+  return ["42p01", "42703", "42501", "pgrst204", "pgrst205"].includes(code)
     && message.includes("seller_payment");
 }
 
@@ -38,7 +39,8 @@ export async function GET() {
       admin.rpc("get_admin_financial_overview", { p_since: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString() }),
     ]);
     const firstError = [profiles, sellers, stores, products, subscriptions, payments, contacts, events, outbox, webhooks, jobs, admins, recentStores, recentContacts, recentAudits].find((entry) => entry.error);
-    if (financial.error && ["42883", "PGRST202"].includes(financial.error.code ?? "")) {
+    const financialCode = (financial.error?.code ?? "").toUpperCase();
+    if (financial.error && ["42883", "PGRST202"].includes(financialCode)) {
       return jsonError("The admin financial aggregate migration is not applied on this environment yet.", 503, "admin_financial_contract_unavailable");
     }
     if (firstError?.error || financial.error || (sellerPayments.error && !isOptionalPhase10ReadError(sellerPayments.error))) {
