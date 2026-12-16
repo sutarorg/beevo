@@ -108,7 +108,7 @@ export default function SubscriptionPurchase({ plan, compact = false, redirectTo
       {busy ? "Opening secure checkout…" : message ? "Retry secure checkout" : "Subscribe"} {!busy && <IconArrowRight />}
     </button>
     {message && <p className="form-message error" role="alert">{message} <Link href="/login/">Log in</Link></p>}
-    <small className="subscription-safe-note"><IconShield /> Server-verified Razorpay payment · manual renewal · no mandate</small>
+    <small className="subscription-safe-note"><IconShield /> Razorpay payment</small>
   </div>;
 }
 

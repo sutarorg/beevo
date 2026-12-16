@@ -119,7 +119,20 @@ where schemaname = 'storage'
   and policyname like '%store_assets%'
 order by policyname;
 
--- 9. Compare app evidence. The GET /api/onboarding/ error response must carry
+-- 9. Authenticated onboarding/subscription read contract. Migration 015 adds
+-- these table grants; RLS still limits rows to the authenticated seller.
+select
+  table_name,
+  has_table_privilege('authenticated', format('public.%I', table_name), 'select') as authenticated_can_select
+from (values
+  ('store_members'),
+  ('subscription_plans'),
+  ('store_subscriptions'),
+  ('subscription_payments')
+) as required(table_name)
+order by table_name;
+
+-- 10. Compare app evidence. The GET /api/onboarding/ error response must carry
 -- x-request-id and error.request_id. Correlate that ID with the server log,
 -- then compare the logged Supabase code (for example 42P01 or 42501) with the
 -- catalog results above. Do not expose provider message/details to the seller.
