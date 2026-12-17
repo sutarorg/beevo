@@ -1,13 +1,13 @@
 # BEEVO production-readiness audit
 
 **Audit date:** 2026-12-13 UTC
-**Branch:** `arena/e5e086a0-beevo`
-**Base revision:** `78366a511748325d67ab1e4afcdb978b23f2f87f`
+**Branch:** `arena/8f51488d-beevo`
+**Base revision:** `eca09d732c0d9476389891a89b390693b97e5f3c`
 **Status:** **RELEASE CANDIDATE — BLOCKED**
 
 ## Scope
 
-This audit covers the checked-in Next.js route tree, server APIs, client components, Supabase migrations 001–012, private Storage boundaries, provider/job code, metadata/assets, deployment configuration and local automated checks. Source inspection is not represented as live service acceptance. Supabase and Vercel integrations are off for this conversation, and no production or real-payment resource was used.
+This audit covers the checked-in Next.js route tree, server APIs, client components, Supabase migrations 001–016, private Storage boundaries, provider/job code, metadata/assets, deployment configuration and local automated checks. The cleanup branch also retires the seller dashboard frontend and routes former dashboard paths through a protected maintenance boundary. Source inspection is not represented as live service acceptance. Supabase and Vercel integrations are off for this conversation, and no production or real-payment resource was used.
 
 ## Fixes included in this release candidate
 
@@ -20,7 +20,7 @@ This audit covers the checked-in Next.js route tree, server APIs, client compone
 - Repaired onboarding with explicit loading/ready/error UI states, retry-safe draft loading, field validation, duplicate-save protection, partial-draft merge semantics, strict completion and a globally safe slug-availability RPC.
 - Added migration `008_onboarding_integrity_repair.sql` and read-only diagnostics for the draft schema, owner-only RLS policies, authenticated SQL grants, store/profile dependencies and PostgREST schema cache.
 - Added migration `009_r2_logo_and_slug_lifecycle.sql` to restore the missing authenticated store update privilege, persist logo backend metadata, keep an unpaid owner's slug available until subscription activation and accept the logical R2 media bucket.
-- Added Product Studio saved-edit staging, shared preview/media rendering, active-entitlement gates across seller pages/API/lifecycle, truthful store-read failure handling, onboarding payment return paths and admin ledger diagnostics; live browser/database/provider acceptance remains pending.
+- Retired the seller dashboard route tree and seller-only frontend components. Former `/dashboard/**` paths now share a protected maintenance boundary; seller APIs, public storefront delivery, onboarding and subscription purchase/recovery contracts remain separate and preserved. Live browser/database/provider acceptance remains pending.
 - Added server-only Cloudflare R2 S3-compatible storage for new logos, product images and image/video digital assets with signed seller URLs and eligibility-checked storefront streaming; legacy Supabase Storage objects remain readable.
 - Added onboarding route, slug route, UI state-machine, live RLS integration and desktop/mobile E2E coverage for persistence, resume, optional-product skip, failure recovery and one-store ownership.
 - Added regression tests for public image metadata/path boundaries and correlation-safe errors, plus E2E assertions for browser identity assets and not-found recovery.
@@ -32,7 +32,7 @@ This audit covers the checked-in Next.js route tree, server APIs, client compone
 | TypeScript | **Passed** | `npm run typecheck` |
 | Unit/integration command | **Passed with required skips** | `npm test`: 76 passed, 11 skipped; all 11 skips are live integration tests without configured isolated Supabase fixtures |
 | Production build | **Passed** | `npm run build`; 57 routes generated, including the image delivery route and manifest |
-| ESLint | **Passed with warnings** | `npm run lint`: exit 0, 0 errors, 90 warnings; see `LINT_BASELINE.md` |
+| ESLint | **Passed with warnings** | `npm run lint`: exit 0, 0 errors, 61 warnings; see `LINT_BASELINE.md` |
 | Dependency audit | **Passed** | `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities |
 | Local production HTTP | **Passed** | `next start` on `0.0.0.0:3001`: marketing/auth/legal routes 200, missing route 404, favicon/icon/manifest/robots/sitemap served, image route fails closed with structured 503 when server-only Supabase config is absent |
 | Browser E2E | **Blocked** | Playwright Chromium is not installed; browser installation previously failed on unavailable apt packages/CDN `ECONNRESET` |
@@ -43,11 +43,11 @@ This audit covers the checked-in Next.js route tree, server APIs, client compone
 
 | ID / severity | Reproduction | Fix / required closure | Launch impact |
 |---|---|---|---|
-| **RC-001 / P0 — live data-plane acceptance absent** | Run `npm test` without isolated Supabase variables: 11 integration tests are skipped. Connected Supabase is off, so no migration/RLS/Storage/Auth result exists. | Turn on the Supabase integration, create a disposable project and apply 001–012 in order. Run the two-seller RLS, Storage, Auth, publication, image eligibility, inventory-lock and order-snapshot matrix in `TEST_PLAN.md`. | **Blocks launch.** Tenant isolation, private buckets, public image delivery, concurrency and lifecycle gates are not proven against Postgres/Storage.
+| **RC-001 / P0 — live data-plane acceptance absent** | Run `npm test` without isolated Supabase variables: 11 integration tests are skipped. Connected Supabase is off, so no migration/RLS/Storage/Auth result exists. | Turn on the Supabase integration, create a disposable project and apply 001–016 in order. Run the two-seller RLS, Storage, Auth, publication, image eligibility, inventory-lock and order-snapshot matrix in `TEST_PLAN.md`. | **Blocks launch.** Tenant isolation, private buckets, public image delivery, concurrency and lifecycle gates are not proven against Postgres/Storage.
 | **RC-002 / P1 — required desktop/mobile browser acceptance absent** | Browser launch cannot start because the Playwright Chromium executable is unavailable; prior browser-install attempts failed as recorded above. | Run `npx playwright install chromium` in a networked CI/runner, then run `npm run test:e2e` for both `chromium` and `mobile` against isolated fixtures. Add trace/screenshots for failures and rerun after fixes. | **Blocks launch.** Auth, onboarding, product/variant/image UI, storefront/cart/checkout/orders, subscriptions, admin, contact, legal/blog, not-found and error recovery remain browser-unverified.
 | **RC-003 / P1 — provider and operations acceptance absent** | No isolated Razorpay test-mode credentials, Resend outbox, protected job runner, admin fixture or Vercel preview was enabled. | Execute the provider/job/admin/deployment cases in `TEST_PLAN.md`; verify raw webhook signatures, idempotency, outbox retry, cron auth, admin audit, expiry and deployment headers/metadata. | **Blocks launch.** Subscription activation, email support, scheduled expiry/reconciliation and deployment behaviour have no live evidence.
 | **RC-004 / P1 — new private-image delivery path needs migration/config rollout** | Without migration 007 or `SUPABASE_SERVICE_ROLE_KEY`, a public product image request returns a safe 404/503 and the storefront falls back or cannot query image metadata. | Apply migration 007 and configure the server-only service-role key in the isolated/production environment. Verify the bucket remains `public = false`, anonymous Storage access is denied, and eligible image requests stream only eligible objects. | **Blocks image acceptance until deployed.** The code is fail-closed rather than leaking private media, but a rollout without the migration/key will not display seller photos.
-| **RC-005 / P2 — lint warning debt remains** | `npm run lint` exits 0 with 90 warnings, including explicit Supabase-boundary `any`, effect patterns, internal navigation warnings, accessibility-role warnings and existing image warning debt. | Refactor generated database types, effect loaders, router navigation and time injection in a follow-up hardening pass; keep warnings visible and prevent new warning growth. | Does not block a controlled RC by itself, but increases maintenance/regression risk and should be tracked before general availability.
+| **RC-005 / P2 — lint warning debt remains** | `npm run lint` exits 0 with 61 warnings, including explicit Supabase-boundary `any`, effect patterns, internal navigation warnings, accessibility-role warnings and existing image warning debt. | Refactor generated database types, effect loaders, router navigation and time injection in a follow-up hardening pass; keep warnings visible and prevent new warning growth. | Does not block a controlled RC by itself, but increases maintenance/regression risk and should be tracked before general availability.
 
 ## Acceptance decision
 

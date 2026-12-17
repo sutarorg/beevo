@@ -121,7 +121,7 @@ export function PaymentStatusMessage({ result }: { result: string | undefined })
   if (result === "pending") return <div className="form-message success" role="status"><IconShield /> Payment received by checkout and awaiting Razorpay capture/webhook reconciliation.</div>;
   if (result === "failed") return <div className="form-message error" role="alert">Payment was not activated. Check the payment history or start a new manual renewal.</div>;
   if (result === "cancelled") return <div className="form-message" role="status"><IconShield /> Checkout was cancelled. Your store access was not changed.</div>;
-  if (result === "access_unavailable") return <div className="form-message error" role="alert"><IconShield /> We could not verify your subscription access. No dashboard access was granted; try again after the subscription service is available.</div>;
+  if (result === "access_unavailable") return <div className="form-message error" role="alert"><IconShield /> We could not verify your subscription access. No seller workspace access was granted; try again after the subscription service is available.</div>;
   if (result === "expired") return <div className="form-message" role="status"><IconShield /> Your previous subscription has expired. Your seller data is preserved; renew below to restore workspace access.</div>;
   return null;
 }

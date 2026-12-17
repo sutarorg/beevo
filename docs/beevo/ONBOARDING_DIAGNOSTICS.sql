@@ -119,9 +119,10 @@ where schemaname = 'storage'
   and policyname like '%store_assets%'
 order by policyname;
 
--- 9. Authenticated onboarding/subscription/dashboard read contract.
+-- 9. Authenticated onboarding/subscription/retained seller-read contract.
 -- Migrations 015 and 016 add these table grants; RLS still limits rows to the
--- authenticated seller.
+-- authenticated seller. The former seller dashboard UI no longer consumes
+-- these reads, but the server/API contracts remain intentionally preserved.
 select
   table_name,
   has_table_privilege('authenticated', format('public.%I', table_name), 'select') as authenticated_can_select

@@ -6,9 +6,10 @@
 Browser (Next.js App Router, React 19)
   ├─ Marketing site ── /, /pricing/, /blog/ …
   ├─ Auth ── /signup/, /login/, /auth/callback/, /reset-password/
-  ├─ Seller workspace ── /onboarding/, /dashboard/, /dashboard/account/, /dashboard/products/, /dashboard/categories/
+  ├─ Seller setup/recovery ── /onboarding/ and subscription purchase components
+  ├─ Retired seller dashboard ── /dashboard/** → protected maintenance boundary; no seller data UI
   ├─ Public storefront ── /store/{slug}/, products, collections, cart and checkout (eligible published rows only)
-  └─ Seller orders ── /dashboard/orders/ (tenant-scoped order snapshots/events)
+  └─ Retained seller APIs ── products, orders, analytics and lifecycle contracts (tenant-scoped)
         │
         │ cookie session via @supabase/ssr
         ▼
@@ -74,19 +75,19 @@ Integer paise everywhere (`price_paise`, `amount_paise`, `total_paise`). Formatt
 
 1. Foundation + marketing site — complete.
 2. Auth + seller profile + resumable onboarding + one-store ownership + RLS — implemented in this branch; live project verification pending.
-3. Product management — implemented in this branch; live Supabase migration/RLS/Storage verification is pending.
-4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots, guest checkout, seller management and WhatsApp handoff — implemented in migration 004 and the Phase 4 routes; live Supabase verification remains pending.
-5. Razorpay subscriptions, Resend outbox/contact, super-admin operations, truthful analytics and protected jobs — implemented in migration 005/routes/UI; live provider/Supabase/Vercel verification remains pending.
+3. Product management contracts and public catalogue — retained in this branch; the former seller management UI is retired; live Supabase migration/RLS/Storage verification is pending.
+4. Order system, authoritative pricing, confirmed-order stock policy, historical snapshots, guest checkout, retained seller APIs and WhatsApp handoff — implemented in migration 004 and the Phase 4 routes; the former seller order-management UI is retired; live Supabase verification remains pending.
+5. Razorpay subscriptions, Resend outbox/contact, super-admin operations, truthful analytics and protected jobs — implemented in migration 005/server routes/admin UI; the former seller subscription/analytics UI is retired; live provider/Supabase/Vercel verification remains pending.
 
 ## Phase 5 business systems
 
-Phase 5 adds the server-only platform boundary without changing the Phase 4 seller-order boundary:
+Phase 5 adds the server-only platform boundary without changing the Phase 4 seller-order boundary. The former seller dashboard consumer is retired; subscription purchase remains available through onboarding/marketing components and the server contracts stay protected:
 
 ```text
 Seller browser
-  ├─ /dashboard/subscription/ → plan ID only → /api/subscriptions/orders
+  ├─ onboarding/marketing subscription purchase → /api/subscriptions/orders
   ├─ Razorpay Checkout callback → /api/subscriptions/verify (server fetch + HMAC + amount/currency/order checks)
-  ├─ /dashboard/analytics/ → aggregate /api/analytics (tenant RPC, no raw customer data)
+  ├─ retained seller aggregate contract → /api/analytics (tenant RPC, no raw customer data)
   ├─ /contact/ → /api/contact → contact_submissions + email_outbox
   └─ /admin/ → verified Auth user + admin_users registry → audited service-role operations
 

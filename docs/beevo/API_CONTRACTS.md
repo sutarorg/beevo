@@ -116,7 +116,7 @@ Request `{ "status": "paused" }` (or another allowed lifecycle state). The serve
 ## Protected page routes
 
 - `/onboarding/` calls `getUser()` and redirects anonymous visitors to `/login/`.
-- `/dashboard/` and `/dashboard/account/` do the same and query only caller-owned rows through RLS.
+- `/dashboard/` and all former nested seller paths resolve through the dynamic protected maintenance boundary. Non-subscription paths retain the active seller-workspace gate; `/dashboard/subscription/` requires verified Auth for renewal-return semantics. The boundary renders no seller data or dashboard forms.
 - `/store/{slug}/` uses public RLS and returns only published stores. Unpublished/expired/suspended stores are not public.
 
 ## Phase 5 subscription contracts
@@ -130,9 +130,9 @@ Request `{ "status": "paused" }` (or another allowed lifecycle state). The serve
 - `POST /api/store/[slug]/analytics` and `GET /api/analytics` (Phase 4): allow-listed non-PII public funnel writes and aggregate seller reads.
 - Razorpay subscription endpoints remain separate from seller-customer orders and are only for BEEVO plans.
 
-## Phase 3 product-management contracts
+## Phase 3 retained product-management contracts
 
-All mutation routes require same-origin cookies, resolve the caller's store server-side and rely on RLS. Product/category IDs are path references, not ownership authority.
+The former seller product-management UI is retired, but these mutation/read routes remain server-side contracts for future consumers and public-storefront dependencies. All mutation routes require same-origin cookies, resolve the caller's store server-side and rely on RLS. Product/category IDs are path references, not ownership authority.
 
 | Route | Contract |
 |---|---|
@@ -165,9 +165,9 @@ All public storefront pages use one shared implementation with server-allowliste
 
 A successful order response is `{ ok, order: { reference, status: "NEW", subtotalPaise, totalPaise, fulfilmentType }, confirmationPath, whatsappUrl, whatsappMessage, customerMustPressSend: true }`. The persisted message uses item snapshots and the seller WhatsApp number. Opening `wa.me` is only a customer-controlled handoff: BEEVO does not claim that a message was sent, delivered, read or confirmed.
 
-## Phase 4 seller order operations
+## Phase 4 retained seller order operations
 
-`GET /api/orders?status=...&search=...&page=...` returns only the current member's store orders. Search is limited to the safe reference and seller-visible customer contact fields. `GET /api/orders/:id` returns seller-visible customer details, immutable item snapshots and append-only events. `PATCH /api/orders/:id` accepts only `NEW`, `CONFIRMED`, `PROCESSING`, `COMPLETED` or `CANCELLED` and calls `transition_order_status()`; invalid jumps and cross-tenant IDs fail. Confirmation locks tracked variants and writes inventory history. New carts, checkout starts and WhatsApp opens never decrement.
+The former seller order-management UI is retired; these server routes remain tenant-scoped contracts for a future consumer. `GET /api/orders?status=...&search=...&page=...` returns only the current member's store orders. Search is limited to the safe reference and seller-visible customer contact fields. `GET /api/orders/:id` returns seller-visible customer details, immutable item snapshots and append-only events. `PATCH /api/orders/:id` accepts only `NEW`, `CONFIRMED`, `PROCESSING`, `COMPLETED` or `CANCELLED` and calls `transition_order_status()`; invalid jumps and cross-tenant IDs fail. Confirmation locks tracked variants and writes inventory history. New carts, checkout starts and WhatsApp opens never decrement.
 
 `POST /api/store/:slug/analytics` accepts only client events `store_view`, `product_view`, `add_to_cart`, `checkout_started` and `whatsapp_opened`, plus a generated opaque visitor key and an optional product slug. `order_created` is written only by the atomic order RPC. It rejects PII/arbitrary payloads and applies a database per-visitor/day cap. `GET /api/analytics` returns counts by event type for the seller; raw analytics payloads and customer/order PII are not returned.
 

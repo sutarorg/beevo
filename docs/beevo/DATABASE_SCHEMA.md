@@ -27,7 +27,7 @@ Apply all migrations in filename order to an isolated non-production Supabase pr
 | `storage.objects` / `store-assets` | Legacy private seller logos | first path segment must be a store the caller belongs to; image upload route enforces type/size |
 | Cloudflare R2 / logical `r2-media` | New private logos, product images and digital image/video objects | physical bucket/key are server-only; seller signed URLs and server-side public image delivery are required |
 
-The catalogue, customers, orders, analytics and payment tables from migration 001 remain in place. Their Phase 2 policies are installed even though their dashboard/order UI is later-phase work.
+The catalogue, customers, orders, analytics and payment tables from migration 001 remain in place. Their policies and server contracts are preserved even though the former dashboard/order UI is retired.
 
 ## Store columns
 

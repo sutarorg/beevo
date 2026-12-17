@@ -23,7 +23,7 @@ export default async function AdminPage() {
         : result.error === "unverified"
           ? "The admin boundary requires Supabase Auth email verification before it checks the administrator registry."
           : access.message;
-    return <section className="section auth-section"><div className="wrap"><div className="auth-config-notice card"><span className={`status status-${result.error}`}>{result.error}</span><h1 className="h-md">{title}</h1><p className="lead">{detail}</p><p className="note">This route preserves server-side Auth, verified email, the admin_users registry and service-role boundaries.</p><Link className="btn btn-dark" href="/dashboard/">Back to dashboard</Link></div></div></section>;
+    return <section className="section auth-section"><div className="wrap"><div className="auth-config-notice card"><span className={`status status-${result.error}`}>{result.error}</span><h1 className="h-md">{title}</h1><p className="lead">{detail}</p><p className="note">This route preserves server-side Auth, verified email, the admin_users registry and service-role boundaries.</p><Link className="btn btn-dark" href="/">Back to BEEVO</Link></div></div></section>;
   }
   return <section className="section dashboard-section"><div className="wrap"><AdminWorkspace /></div></section>;
 }
