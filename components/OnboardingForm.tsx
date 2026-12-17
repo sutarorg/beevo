@@ -398,7 +398,7 @@ export default function OnboardingForm() {
 
   if (paymentRequired) {
     return <div className="onboarding-shell onboarding-payment-shell">
-      <div className="onboarding-head"><div><span className="eyebrow"><IconShield /> Secure activation</span><h1 className="h-lg" style={{ marginTop: 16 }}>Your store is reserved.</h1><p className="lead">{existingStore?.name ? `${existingStore.name} is ready for activation.` : "Your store details are saved."} Complete one manual BEEVO subscription payment to unlock the seller dashboard.</p></div><div className="onboarding-progress"><strong>100%</strong><span>setup saved</span><div className="progress-track"><i style={{ width: "100%" }} /></div></div></div>
+      <div className="onboarding-head"><div><span className="eyebrow"><IconShield /> Secure activation</span><h1 className="h-lg" style={{ marginTop: 16 }}>Your store is reserved.</h1><p className="lead">{existingStore?.name ? `${existingStore.name} is ready for activation.` : "Your store details are saved."} Complete one manual BEEVO subscription payment to activate your seller account and storefront access.</p></div><div className="onboarding-progress"><strong>100%</strong><span>setup saved</span><div className="progress-track"><i style={{ width: "100%" }} /></div></div></div>
       <div className="onboarding-payment-steps" aria-label="Activation steps">
         <div className="onboarding-payment-step"><span className="onboarding-payment-step-icon"><IconCheck /></span><span>Store details saved</span></div>
         <div className="onboarding-payment-step is-current"><span className="onboarding-payment-step-icon"><IconShield /></span><span>Payment verification</span></div>

@@ -1,7 +1,16 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/supabase/server";
 import { getStoreContext } from "@/lib/server/store";
+
+/** Server-side authentication boundary for the temporary seller maintenance route. */
+export async function requireVerifiedSeller(nextPath: string) {
+  const { user } = await getCurrentUser();
+  if (!user) redirect(`/login/?next=${encodeURIComponent(nextPath)}`);
+  if (!user.email_confirmed_at) redirect("/verify-email/");
+  return user;
+}
 
 /**
  * Server-side gate for seller workspace screens. A store row is not an

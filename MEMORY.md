@@ -2,8 +2,8 @@
 
 ## Current release state
 
-- **Branch:** `arena/e5e086a0-beevo` (active; do not switch branches).
-- **Base revision:** `78366a511748325d67ab1e4afcdb978b23f2f87f` from `main`.
+- **Branch:** `arena/8f51488d-beevo` (active; do not switch branches).
+- **Base revision:** `eca09d732c0d9476389891a89b390693b97e5f3c` from `main`.
 - **Decision:** **RELEASE CANDIDATE — BLOCKED**. Local source/build/unit gates pass; required isolated live services and desktop/mobile browsers are unavailable.
 - **Connected apps:** Google Drive is on; Supabase and Vercel are connected but off. Turn on the relevant app before using either integration. No live Supabase/Vercel verification has occurred.
 - No secrets, supplied credentials, customer data, payment credentials or environment values were copied into the repository or documentation.
@@ -14,7 +14,7 @@
 - Only paid BEEVO plans: ₹299 / ₹799 / ₹2,499 at 29900 / 79900 / 249900 paise. No free plan, no trial, manual renewal.
 - Razorpay is only for BEEVO subscriptions; seller-customer orders do not use Razorpay.
 - WhatsApp is a customer-controlled handoff. The customer must press Send; opening WhatsApp is not sent/delivered/read/confirmed. Seller confirmation is a separate order state and inventory boundary.
-- Seller workspace pages and seller APIs require a future active subscription entitlement. Subscription management, profile/onboarding recovery and first-payment flows remain reachable so sellers can renew.
+- The former seller workspace frontend is retired behind a protected maintenance boundary. Non-subscription dashboard paths retain the future active-subscription gate; the subscription path uses verified-auth protection. Onboarding and first-payment recovery remain reachable so sellers can renew; seller APIs retain their own server/RLS boundaries.
 
 ## Source fixes in this release candidate
 
@@ -23,9 +23,7 @@
 - `lib/server/storefront.ts` adds same-origin image/video URLs to eligible public products. Public catalogue, collection and product pages use the private-media delivery routes with truthful fallback behavior.
 - `app/error.tsx` and `app/global-error.tsx` provide safe retry/home recovery. `lib/http.ts` adds bounded `request_id`, `x-request-id` and no-store error responses; `lib/observability.ts` provides redacted structured logging.
 - `app/manifest.ts`, browser icons, Apple touch icon and `public/logo.svg` support browser/device identity. Root metadata includes canonical, manifest, OG/Twitter and Organization/WebSite JSON-LD.
-- `components/ProductStudio.tsx` stages local image/video files, supports desktop/mobile data-honest preview, allowlisted template/CTA choices, PATCH persistence, DELETE reconciliation, private signed seller media and server-validation disclaimers.
-- `components/StorefrontProductPreview.tsx` is shared by create and saved-edit flows and selects the saved primary media without fabricating imagery, ratings, stock urgency or reviews.
-- `components/ProductDetailManager.tsx` keeps committed media alt text, primary selection and ordering controls while Product Studio owns staged additions/removals.
+- The former seller dashboard frontend (including its product studio/editor and seller-only presentation components) is retired on the cleanup branch. Seller APIs, private media/storage boundaries and public storefront media delivery remain separate and preserved.
 - `supabase/migrations/011_dashboard_aggregate_contracts.sql` separates provider-verified subscription finance from seller-reported order payments, marks audited manual access, and supplies secure aggregate contracts.
 - `app/api/admin/overview/route.ts` and `components/AdminWorkspace.tsx` expose protected source/registry/ledger/aggregate diagnostics without presenting seller order payments as platform revenue.
 - `lib/server/store.ts`, `lib/server/seller-access.ts` and seller API routes fail closed with explicit `subscription_required`/`subscription_read_failed`/`store_read_failed` responses rather than misreporting an existing store or a dependency outage as missing. Helper-returning route contexts were audited; subscription history/order/verify retain their renewal path while mapping store lookup failures to 503.
@@ -35,11 +33,11 @@
 
 - `npm run typecheck`: passed after the active-entitlement, Product Studio preview and documentation changes.
 - `npm run build`: passed; 57 routes generated.
-- `npm test`: 13 test files passed, 76 tests passed; 5 integration files/11 tests skipped because isolated Supabase/Auth fixtures are absent. Skips are not passes.
-- `npm run lint`: exit 0, 0 errors, 90 warnings; see `docs/beevo/LINT_BASELINE.md` and the command output.
+- `npm test`: 15 test files passed, 92 tests passed; 5 integration files/11 tests skipped because isolated Supabase/Auth fixtures are absent. Skips are not passes.
+- `npm run lint`: exit 0, 0 errors, 90 warnings in the prior release-candidate baseline; the cleanup branch rerun is 0 errors and 61 warnings.
 - `npm audit --audit-level=high` and `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
 - `git diff --check`: passed.
-- Local production HTTP on `0.0.0.0:3001`: marketing/pricing/legal/manifest 200, missing route 404, unauthenticated/config-less seller API 503, private image route safe 503 with `x-request-id` and no-store.
+- Local production HTTP on `0.0.0.0:3001`: current marketing/auth/admin/dashboard fallback routes returned 200; missing storefront fixture returned 404. Supabase is unconfigured in this sandbox, so protected routes correctly show the existing configuration notice rather than live auth behavior.
 
 ## Blocked verification — do not claim as passed
 

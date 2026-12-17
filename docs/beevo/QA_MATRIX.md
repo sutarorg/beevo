@@ -9,9 +9,9 @@
 | Matrix item | Command/evidence | Status |
 |---|---|---|
 | TypeScript | `npm run typecheck` | **Passed** |
-| Unit + integration runner | `npm test` | **Passed: 76**; **Skipped: 11 required live integration tests** |
+| Unit + integration runner | `npm test` | **Passed: 92**; **Skipped: 11 required live integration tests** |
 | Production build | `npm run build` | **Passed: 57 generated routes** |
-| ESLint | `npm run lint` | **Passed with 0 errors / 90 warnings** |
+| ESLint | `npm run lint` | **Passed with 0 errors / 61 warnings** |
 | Dependency audit | `npm audit --audit-level=high`; production-only audit | **Passed: 0 vulnerabilities** |
 | HTTP route smoke | `next start` bound to `0.0.0.0` | **Passed locally**: public/auth/legal 200, unknown route 404, robots/sitemap 200 |
 | Error envelope | API/image failure request | **Passed locally**: safe message, request ID, no-store response |
@@ -26,7 +26,7 @@
 | Onboarding | Draft resume, slug races/reserved values, one store, product type, logo, fixed paid plans | Source reviewed; build **Passed** | **Blocked**: Auth/RPC/Storage + Playwright |
 | Products/categories | Tenant CRUD, archive/publish, category state/order, price/SKU/type bounds | Source reviewed; unit/build **Passed** | **Blocked**: two-seller RLS + Playwright |
 | Options/variants/fields | Seller-defined Cartesian variants, default variant, max bound, input fields separate, invalid mappings | Unit/source **Passed** | **Blocked**: live RPC/RLS + Playwright |
-| Product Studio / entitlement | Shared create/edit preview, staged private media, explicit active subscription page/API/lifecycle gate, renewal exception | Source/build **Passed** | **Blocked**: live Supabase/RLS/Storage + Playwright |
+| Retired seller UI / entitlement | Former dashboard/Product Studio UI removed; protected maintenance boundary, retained API/media contracts, explicit active subscription and renewal gates | Source/build **Passed** | **Blocked**: live Supabase/RLS/Storage + Playwright |
 | Images | Byte sniff/limits, seller signed URLs, primary/reorder/replace/delete, public eligible route, private bucket | Unit/source **Passed**; image route fails closed without config | **Blocked**: migration 007/Storage + Playwright |
 | Digital assets | Private byte-sniffed upload, seller-only signed URLs, no public policy/manual fulfilment | Source reviewed; build **Passed** | **Blocked**: live Storage/RLS |
 | Storefront | Eligible store/product/collection, subscription/lifecycle gate, product image, fallback, not-found | Source/build/HTTP **Passed** without live fixture | **Blocked**: public fixture + Playwright |

@@ -3,10 +3,11 @@
 **Owner:** release engineering
 **Environment rule:** disposable non-production Supabase, Razorpay test mode, Resend test/outbox recipient and preview deployment only. Never use production customer data, live-looking payment credentials or real customer messages.
 
-## Product Studio and entitlement prerequisites
+## Retired seller UI and entitlement prerequisites
 
-- Verify create and saved-edit previews use the same data-honest renderer, staged media does not upload before save, media DELETE/primary/reorder paths stay tenant-scoped, and expired sellers can reach only subscription recovery until a future active entitlement is present.
-- Verify migrations 011–012 are applied before testing provider/seller aggregate diagnostics, manual-access source tracking, private avatars or Product Studio media.
+- Verify `/dashboard/` and former nested seller paths resolve through the protected maintenance boundary, render no seller data/forms, preserve the active-workspace gate, and keep `/dashboard/subscription/` on the verified-auth recovery path.
+- Verify retained product/order/media APIs remain tenant-scoped and public storefront delivery remains eligible-only; the former Product Studio and seller-management UI are not part of this release surface.
+- Verify migrations 011–012 are applied before testing provider/seller aggregate diagnostics, manual-access source tracking, private avatars or retained product/media contracts.
 
 ## Result vocabulary
 
@@ -51,13 +52,13 @@ Review generated route output, `git diff --check`, response headers, browser ico
 |---|---|---|
 | Auth | Signup validation and non-enumerating errors; email verification state; login/session persistence/logout; forgot/reset password; invalid/expired callback; protected dashboard/onboarding/API redirect | URL transitions, safe messages, no secret in page/log, 401/redirect boundaries |
 | Onboarding | Five-step draft save/resume; slug availability/reserved/case-folding; physical/digital/hybrid product; logo upload limits; one-store completion; fixed plan catalogue and no free/trial | Reload persistence, accessible labels/statuses, one atomic store fixture |
-| Products | Create/edit/archive/publish; category CRUD/reorder; product price/compare price/SKU/type validation; tenant isolation | Seller A cannot see/update seller B; server error envelope and request ID |
+| Retained product contracts | Product/category/options/variants/media API validation, publication/lifecycle gates and tenant isolation; no retired dashboard UI is expected | Seller A cannot see/update seller B; server error envelope and request ID |
 | Variants/inventory | Seller-defined options; Cartesian cap; default variant; invalid combinations; variant price/availability; input fields/attributes; stock adjustment and history; concurrent confirmation | No negative stock, no cart/WhatsApp decrement, immutable history |
 | Images | Upload byte-signature/size/dimension rejection; primary/reorder/replace/delete; seller signed URL; public eligible image; draft/expired/unavailable image denial; cross-tenant path denial | Private Storage remains denied to anon; public route streams only eligible image; no Storage path in HTML/RPC response |
 | Storefront | Eligible store/catalogue/collection/product; unpublished/expired/suspended/not-found; image fallback; responsive navigation and keyboard focus | Correct 200/404, only eligible products/images, usable at 360/768/1024/1440 CSS px |
 | Cart/checkout | Local cart hydration/corruption; quantity bounds; option/input validation; physical address; digital without address; server-authoritative total and stock; retry/conflicting idempotency key | Browser display cannot alter persisted paise snapshots; no stock decrement before confirmation |
-| Orders/confirmation | Safe tokenized confirmation; refresh; seller order list/detail/status transitions; seller confirm/cancel/fulfil; concurrent confirmation | Immutable snapshots, one state transition/event, no token in seller API, safe WhatsApp handoff |
-| Subscriptions | Exact three plan cards; create BEEVO Razorpay test order; valid/tampered/mismatched payment; duplicate/out-of-order webhook; expiry/manual renewal | Only verified matching INR paise payment activates store; no seller-order payment or recurring mandate |
+| Orders/confirmation | Safe tokenized confirmation; refresh; retained seller order API list/detail/status transitions; seller confirm/cancel/fulfil; concurrent confirmation; retired dashboard boundary | Immutable snapshots, one state transition/event, no token in seller API, safe WhatsApp handoff |
+| Subscriptions | Exact three plan cards in onboarding/marketing; create BEEVO Razorpay test order; valid/tampered/mismatched payment; duplicate/out-of-order webhook; expiry/manual renewal; retired subscription boundary | Only verified matching INR paise payment activates store; no seller-order payment or recurring mandate |
 | Admin | Bootstrap once; unauthorized/admin-only views; bounded intervention reason; audit append-only; tenant-safe aggregates | No impersonation or raw customer/payment credentials; every intervention audited |
 | Contact/email/jobs | Honeypot/rate limit/validation; outbox persistence; Resend success/failure/retry; cron auth, duplicate and concurrent job runs; expiry/reconciliation | No lost outbox row, bounded retry, constant-time job token, idempotent run |
 | Legal/blog/SEO | Marketing routes, all article routes, legal/contact, robots/sitemap/canonical, icon/manifest/OG/JSON-LD | 200, accurate metadata, no fabricated claims, browser favicon and Apple icon load |
@@ -65,7 +66,7 @@ Review generated route output, `git diff --check`, response headers, browser ico
 
 ## Live Supabase/RLS/Storage/concurrency plan
 
-- Apply migrations 001–012 in filename order in an isolated project and record SQL/editor result.
+- Apply migrations 001–016 in filename order in an isolated project and record SQL/editor result.
 - Verify RLS is enabled on private tables and legacy `product-media`, `digital-assets` and `store-assets` buckets remain non-public; when R2 is configured, verify the physical R2 bucket is private and credentials never reach the browser.
 - Run anonymous, Seller A and Seller B reads/writes for profiles, stores, drafts, categories, products, options, variants, attributes, input fields, images, digital assets, image/video assets, customers, orders, subscriptions, outbox, analytics and audit rows.
 - Verify the final onboarding logo path with the authenticated UPDATE grant, R2 upload path, replacement cleanup and retry after a simulated storage/database failure. Verify the current seller's unpaid slug returns available, a paid active store returns unavailable, and another seller cannot receive a false available result for the occupied slug.

@@ -37,23 +37,17 @@ Typography: **Plus Jakarta Sans** (self-hosted via `@fontsource/plus-jakarta-san
 ## Accessibility
 Skip link, focus-visible lime outline, semantic landmarks, alt text on all images, `prefers-reduced-motion` support, contrast: white on #0B3D2E (AAA), #06231A on #B8F135 (AAA).
 
-## Phase 3 seller workspace
+## Retired seller workspace
 
-Product and category pages preserve the same Plus Jakarta Sans, forest/lime tokens, rounded cards and pill buttons. `ProductManager`, `ProductEditor`, `ProductDetailManager` and `CategoriesManager` use inline SVG icons from `components/Icons.tsx`; no emoji or generated decorative imagery is introduced.
+The old seller-dashboard frontend has been removed. `/dashboard/` and its former nested screens now stop at a temporary server-protected maintenance boundary; they do not render seller data, forms or replacement functionality. Seller APIs, authentication, onboarding, subscription/payment recovery and database/storage security boundaries remain separate and are intentionally preserved.
 
-- `/dashboard/products/` uses a responsive product-card grid, search field and publication filters.
-- Product detail uses stacked cards for core details, integer-paise pricing/availability, private image controls, private digital assets, relational seller-defined options, variant/inventory table, informational attributes and customer input fields.
-- `/dashboard/categories/` uses a two-column desktop layout that stacks on mobile, with accessible labels, status badges, inline edit, archive/restore and keyboard-visible reorder controls.
-- Product/media tables scroll rather than overflow on narrow screens; all mutations expose disabled/loading and status/error states. Image alt text comes from sanitized seller metadata and signed URLs are seller-only.
-- Public `/store/{slug}/` shows only eligible persisted products. Product Studio may choose one of three server-allowlisted presentation templates (`standard`, `gallery`, `minimal`); sellers cannot inject HTML/CSS/JavaScript. It provides a truthful WhatsApp enquiry handoff and does not promise automatic digital delivery.
-
-## Phase 4 public storefront and order workspace
+## Public storefront and order flows
 
 Phase 4 keeps the Phase 1/3 design system: Plus Jakarta Sans, forest/lime palette, rounded cards, pill buttons, inline SVG icons and the same 960px/560px responsive breakpoints. There is one shared storefront implementation with three bounded Product Studio presentation classes; there are no arbitrary theme IDs, custom templates or seller-authored markup.
 
 - `/store/{slug}/` uses a dark storefront header, public catalogue cards, published collection chips and a visible cart action. Product cards link to `/products/{productSlug}/`; there is no private media placeholder exposed as a file URL.
 - Product detail uses a split desktop layout that stacks on mobile. It presents active public attributes, option selects, customer-input fields, current display price and a quantity control. “Add to cart” is explicit that price/availability are checked again and no stock is reserved.
-- Cart and checkout use the same cards/forms as the seller workspace. The cart is browser-local and shows a clear display-estimate label. Guest checkout asks only for name, normalized WhatsApp, optional email/notes and a delivery address when physical/hybrid items require it. Digital-only checkout visibly explains that no address is required.
+- Cart and checkout use the public storefront cards/forms. The cart is browser-local and shows a clear display-estimate label. Guest checkout asks only for name, normalized WhatsApp, optional email/notes and a delivery address when physical/hybrid items require it. Digital-only checkout visibly explains that no address is required.
 - Order confirmation uses a success state with a safe reference, persisted item summary and a dark “Open WhatsApp” action. Copy says the customer must press Send and that opening WhatsApp does not confirm the order; no sent/delivered/read claim appears.
-- `/dashboard/orders/` uses the existing workspace toolbar patterns for search/status filters, a compact funnel of non-PII aggregate events, an order list and a sticky detail panel. Customer data is seller-only, item snapshots are labelled as historical and event history is visible. Status buttons expose only valid next transitions.
+- Seller order-management UI is intentionally out of scope while the seller dashboard frontend is retired. The customer-facing order confirmation and private reference route remain available and do not claim that opening WhatsApp confirms an order.
 - Empty/loading/error/disabled states use the existing `workspace-empty`, `form-message`, `status`, `card` and `btn` components. Controls include labels, visible focus states, status/live regions and mobile stacking. No emoji or generated theme-specific artwork is introduced.

@@ -178,16 +178,16 @@ export function Stories() {
         <div className="story">
           <div>
             <div className="story-icon"><IconMessage /></div>
-            <h3 className="h-md">Orders managed through WhatsApp</h3>
-            <p>The customer confirms on WhatsApp; you confirm back. BEEVO keeps the order record so packing, payment and delivery stay organised.</p>
+            <h3 className="h-md">Orders handed to WhatsApp</h3>
+            <p>The customer reviews the order summary and opens WhatsApp. They press send, and BEEVO keeps the request record without pretending that opening WhatsApp confirms the order.</p>
             <Link className="story-link" href="/how-it-works/">How ordering works <IconArrowRight /></Link>
           </div>
-          <BrowserMock url="beevo.in/dashboard/orders">
-            <div className="mock-head"><BrandMark size={30} /><span><b>Orders</b><small>Today&apos;s orders</small></span></div>
-            <div className="mock-row"><span>Kurta · M · Teal × 1</span><span className="st new">New</span></div>
-            <div className="mock-row"><span>Pearl Necklace Set × 1</span><span className="st">Confirmed</span></div>
-            <div className="mock-row"><span>Festive Dress · L × 2</span><span className="st">Confirmed</span></div>
-            <div className="mock-wa"><span className="ic"><IconMessage /></span><span>Order summary pre-filled in WhatsApp — customer presses send.</span></div>
+          <BrowserMock url="beevo.in/your-store/checkout">
+            <div className="mock-head"><BrandMark size={30} /><span><b>Checkout</b><small>Review before WhatsApp</small></span></div>
+            <div className="mock-row"><span>Kurta · M · Teal × 1</span><span className="st">₹899</span></div>
+            <div className="mock-row"><span>Pearl Necklace Set × 1</span><span className="st">₹1,499</span></div>
+            <div className="mock-row"><span>Festive Dress · L × 2</span><span className="st">₹2,598</span></div>
+            <div className="mock-wa"><span className="ic"><IconMessage /></span><span>Order summary ready in WhatsApp — customer presses send.</span></div>
           </BrowserMock>
         </div>
 

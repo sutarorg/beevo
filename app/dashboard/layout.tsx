@@ -1,5 +1,4 @@
-import WorkspaceShell from "@/components/workspace/WorkspaceShell";
-
+/** Seller routes intentionally render without the retired workspace shell. */
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <WorkspaceShell kind="seller">{children}</WorkspaceShell>;
+  return children;
 }
