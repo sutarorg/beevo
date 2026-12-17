@@ -6,6 +6,7 @@ import AuthConfigNotice from "@/components/AuthConfigNotice";
 import { IconArrowLeft } from "@/components/Icons";
 import { requireActiveSellerWorkspace } from "@/lib/server/seller-access";
 import { hasSupabasePublicConfig } from "@/lib/supabase/config";
+import { PageHeader } from "@/components/dashboard/DashboardPrimitives";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Edit product | Dashboard", robots: { index: false, follow: false } };
@@ -15,5 +16,5 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const context = await requireActiveSellerWorkspace(`/dashboard/products/${id}/`);
   const { data: product } = await context.supabase.from("products").select("*").eq("id", id).eq("store_id", context.store.id).maybeSingle();
   if (!product) notFound();
-  return <section className="section dashboard-section"><div className="wrap narrow-workspace"><Link className="back-link" href="/dashboard/products/"><IconArrowLeft /> Back to products</Link><div className="workspace-head compact"><div><span className="eyebrow">Catalogue / {product.product_type}</span><h1 className="h-lg" style={{ marginTop: 14 }}>{product.name}</h1><p className="lead">Manage publication, product details, media and inventory from one place.</p></div></div><ProductDetailManager product={product} storeSlug={context.store.slug} /></div></section>;
+  return <section className="section dashboard-section"><div className="wrap narrow-workspace"><Link className="back-link" href="/dashboard/products/"><IconArrowLeft /> Back to products</Link><PageHeader eyebrow={`Catalogue / ${product.product_type}`} title={product.name} description="Manage publication, product details, media and inventory from one place." /><ProductDetailManager product={product} storeSlug={context.store.slug} /></div></section>;
 }
