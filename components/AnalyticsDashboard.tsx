@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { IconArrowRight, IconCalendar, IconChart, IconDownload, IconFilter, IconPackage, IconPercent, IconReceipt, IconStore, IconUsers, IconZap } from "@/components/Icons";
+import { IconArrowRight, IconCalendar, IconChart, IconDownload, IconFilter, IconPackage, IconReceipt, IconStore, IconUsers, IconZap } from "@/components/Icons";
 import { formatINR } from "@/lib/format";
 import TrendLineChart, { type TrendPoint } from "@/components/charts/TrendLineChart";
 import ActivityBarChart, { type BarPoint } from "@/components/charts/ActivityBarChart";
 import StatusDonut from "@/components/charts/StatusDonut";
 import ChartEmptyState from "@/components/charts/ChartEmptyState";
+import { ErrorState, PageHeader } from "@/components/dashboard/DashboardPrimitives";
 
 type DailyRow = { date: string; eventType: string; count: number; dailyUniqueVisitors: number };
 type AnalyticsData = { events: Record<string, number>; uniqueVisitorsByEvent: Record<string, number>; comparison: { events: Record<string, number>; uniqueVisitorsByEvent: Record<string, number>; since: string; until: string }; total: number; uniqueVisitors: number; windowDays: number; timezone: string; source: string; daily: DailyRow[]; coupons: Array<{ couponId: string; code: string; redemptions: number; discountPaise: number }> | null; couponMessage: string | null };
@@ -39,13 +40,14 @@ export default function AnalyticsDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [overviewError, setOverviewError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
     let active = true; setLoading(true); setError(null); setOverviewError(null); setData(null); setOverview(null);
     const read = async (url: string) => { const response = await fetch(url, { credentials: "same-origin" }); const payload = await response.json().catch(() => ({})); if (!response.ok) throw new Error(payload.error?.message ?? "Could not load workspace data"); return payload; };
     void read(`/api/analytics/?days=${days}`).then((payload) => { if (active) setData(payload as AnalyticsData); }).catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load analytics"); }).finally(() => { if (active) setLoading(false); });
     void read(`/api/dashboard/overview/?days=${days}`).then((payload) => { if (active) setOverview(payload as OverviewData); }).catch((reason) => { if (active) setOverviewError(reason instanceof Error ? reason.message : "Could not load order panels"); });
     return () => { active = false; };
-  }, [days]);
+  }, [days, retryKey]);
 
   const trend = useMemo<TrendPoint[]>(() => {
     if (!data) return [];
@@ -60,9 +62,9 @@ export default function AnalyticsDashboard() {
   }, [data]);
   if (loading) return <div className="analytics-loading"><div className="skeleton-line wide" /><div className="skeleton-grid" /> <div className="skeleton-chart" /></div>;
   return <div className="analytics-workspace">
-    <div className="workspace-head analytics-head"><div><span className="eyebrow"><IconChart /> Performance centre</span><h1 className="h-lg" style={{ marginTop: 14 }}>Understand what moves your store</h1><p className="lead">Persisted storefront events and seller workspace records, reported in {data?.timezone ?? "Asia/Kolkata"}. No estimated traffic or customer payment claims.</p></div><div className="analytics-head-actions"><label className="date-control"><IconCalendar /><span>Reporting period</span><select value={days} onChange={(event) => setDays(Number(event.target.value))}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select></label><button className="btn btn-dark" type="button" disabled={!data} onClick={() => data && downloadCsv(data, overview)}><IconDownload /> Export CSV</button></div></div>
-    {error && <div className="form-message error" role="alert">{error}</div>}
-    {overviewError && !error && <div className="form-message warning" role="status">Order and payment panels are unavailable: {overviewError}</div>}
+    <PageHeader eyebrow="Performance centre" title="Understand what moves your store" description={`Persisted storefront events and seller workspace records, reported in ${data?.timezone ?? "Asia/Kolkata"}. No estimated traffic or customer payment claims.`} icon={IconChart} actions={<div className="analytics-head-actions"><label className="date-control"><IconCalendar /><span>Reporting period</span><select value={days} onChange={(event) => setDays(Number(event.target.value))}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select></label><button className="btn btn-dark" type="button" disabled={!data} onClick={() => data && downloadCsv(data, overview)}><IconDownload /> Export CSV</button></div>} />
+    {error && <ErrorState message={error} onRetry={() => setRetryKey((current) => current + 1)} />}
+    {overviewError && !error && <div className="form-message warning" role="status">Order and payment panels are unavailable: {overviewError} <button className="text-button" type="button" onClick={() => setRetryKey((current) => current + 1)}>Try again</button></div>}
     {data && <>
       <div className="analytics-kpi-strip"><article className="card analytics-kpi"><span className="metric-icon"><IconUsers /></span><strong>{data.uniqueVisitors.toLocaleString("en-IN")}</strong><small>Distinct store visitors</small><em>{comparisonText(data.uniqueVisitors, data.comparison.uniqueVisitorsByEvent.store_view ?? 0)}</em></article><article className="card analytics-kpi"><span className="metric-icon"><IconStore /></span><strong>{(data.events.store_view ?? 0).toLocaleString("en-IN")}</strong><small>Store visits</small><em>{comparisonText(data.events.store_view ?? 0, data.comparison.events.store_view ?? 0)}</em></article><article className="card analytics-kpi"><span className="metric-icon"><IconPackage /></span><strong>{(data.events.product_view ?? 0).toLocaleString("en-IN")}</strong><small>Product views</small><em>{comparisonText(data.events.product_view ?? 0, data.comparison.events.product_view ?? 0)}</em></article><article className="card analytics-kpi"><span className="metric-icon"><IconReceipt /></span><strong>{(data.events.order_created ?? 0).toLocaleString("en-IN")}</strong><small>Order requests</small><em>{comparisonText(data.events.order_created ?? 0, data.comparison.events.order_created ?? 0)} · not payments</em></article></div>
       <section className="analytics-section-grid"><article className="card analytics-panel analytics-panel-wide"><div className="panel-heading"><div><span className="overview-card-label">Journey over time</span><h2 className="h-md">Storefront performance</h2></div><span className="panel-period">{days} days · {data.timezone}</span></div><TrendLineChart data={trend} series={[{ key: "storeViews", label: "Store visits", color: colors.store_view }, { key: "productViews", label: "Product views", color: colors.product_view }, { key: "orderRequests", label: "Order requests", color: colors.order_created }]} emptyTitle="No storefront events yet" emptyDetail="Publish your store and share its link to begin recording activity." /></article><article className="card analytics-panel"><div className="panel-heading"><div><span className="overview-card-label">Conversion path</span><h2 className="h-md">Funnel</h2></div><IconFilter /></div><div className="analytics-funnel">{["store_view", "product_view", "add_to_cart", "order_created"].map((key, index) => { const value = key === "order_created" ? (overview?.kpis ? (overview.daily.reduce((sum, row) => sum + row.orderRequests, 0)) : data.events.order_created ?? 0) : data.events[key] ?? 0; const prior = index === 0 ? value : (["store_view", "product_view", "add_to_cart", "order_created"][index - 1] === "order_created" ? data.events.order_created ?? 0 : data.events[["store_view", "product_view", "add_to_cart", "order_created"][index - 1]] ?? 0); return <div className="funnel-row" key={key}><div><span>{eventLabels[key]}</span><strong>{value.toLocaleString("en-IN")}</strong></div><div className="funnel-track"><i style={{ width: `${Math.max((value / Math.max(data.events.store_view ?? value, 1)) * 100, value ? 4 : 0)}%` }} /></div><small>{index === 0 ? "Entry event" : `${prior ? ((value / prior) * 100).toFixed(1) : "0.0"}% from previous`}</small></div>; })}</div></article></section>
