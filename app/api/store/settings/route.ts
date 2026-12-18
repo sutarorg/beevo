@@ -21,6 +21,12 @@ function isMissingBrandingRpc(error: SchemaError) {
   return error.code === "42883" || error.code === "PGRST202" || (message.includes("update_store_branding") && message.includes("not find"));
 }
 
+function isMissingContentRpc(error: SchemaError) {
+  if (!error) return false;
+  const message = (error.message ?? "").toLowerCase();
+  return error.code === "42883" || error.code === "PGRST202" || (message.includes("update_store_content") && message.includes("not find"));
+}
+
 async function resolve() {
   const context = await getStoreContext({ requireActive: true });
   if (!context.user) return { context, response: jsonError("You must be logged in.", 401, "unauthenticated") };
@@ -39,7 +45,7 @@ async function resolve() {
 
   let { data: settings, error: settingsError } = await context.supabase
     .from("storefront_settings")
-    .select("announcement,tagline,show_announcement,updated_at")
+    .select("announcement,tagline,show_announcement,shipping_policy,return_policy,terms_policy,updated_at")
     .eq("store_id", context.store.id)
     .maybeSingle();
   // The editor can still open during a rolling deployment before the additive
@@ -51,7 +57,7 @@ async function resolve() {
       .select("announcement,updated_at")
       .eq("store_id", context.store.id)
       .maybeSingle();
-    settings = legacy.data ? { ...legacy.data, tagline: null, show_announcement: true } : null;
+    settings = legacy.data ? { ...legacy.data, tagline: null, show_announcement: true, shipping_policy: null, return_policy: null, terms_policy: null } : null;
     settingsError = legacy.error;
   }
   let { data: slugHistory, error: historyError } = await context.supabase
@@ -84,7 +90,7 @@ function output(result: { store: StoreRow; settings: Record<string, unknown> | n
       lifecycleStatus: result.store.lifecycle_status,
       isPublished: result.store.is_published,
     },
-    settings: result.settings ? { announcement: result.settings.announcement ?? "", tagline: result.settings.tagline ?? "", showAnnouncement: result.settings.show_announcement !== false, updatedAt: result.settings.updated_at } : { announcement: "", tagline: "", showAnnouncement: true },
+    settings: result.settings ? { announcement: result.settings.announcement ?? "", tagline: result.settings.tagline ?? "", showAnnouncement: result.settings.show_announcement !== false, shippingPolicy: result.settings.shipping_policy ?? "", returnPolicy: result.settings.return_policy ?? "", termsPolicy: result.settings.terms_policy ?? "", updatedAt: result.settings.updated_at } : { announcement: "", tagline: "", showAnnouncement: true, shippingPolicy: "", returnPolicy: "", termsPolicy: "" },
     slugHistory: result.slugHistory,
   };
 }
@@ -118,7 +124,10 @@ export async function PATCH(request: NextRequest) {
     const contactPhone = cleanText(body.contactPhone, "Contact phone", 0, 30, false) || null;
     const slug = validateStoreSlug(body.slug);
     if (typeof body.showAnnouncement !== "boolean") throw new InputError("Choose whether to show the announcement", "showAnnouncement");
-    const { data, error } = await result.context.supabase.rpc("update_store_branding", {
+    const shippingPolicy = cleanText(body.shippingPolicy, "Shipping policy", 0, 5000, false) || null;
+    const returnPolicy = cleanText(body.returnPolicy, "Return policy", 0, 5000, false) || null;
+    const termsPolicy = cleanText(body.termsPolicy, "Terms policy", 0, 5000, false) || null;
+    let { data, error } = await result.context.supabase.rpc("update_store_content", {
       p_store_id: result.store.id,
       p_name: name,
       p_business_name: businessName,
@@ -130,10 +139,33 @@ export async function PATCH(request: NextRequest) {
       p_slug: slug,
       p_announcement: announcement,
       p_show_announcement: body.showAnnouncement,
+      p_shipping_policy: shippingPolicy,
+      p_return_policy: returnPolicy,
+      p_terms_policy: termsPolicy,
     });
+    // During a rolling migration, keep the original branding contract usable
+    // only when no new store-content fields were requested. Never report a
+    // false success for policy text on an older database.
+    if (error && isMissingContentRpc(error) && !shippingPolicy && !returnPolicy && !termsPolicy) {
+      const legacy = await result.context.supabase.rpc("update_store_branding", {
+        p_store_id: result.store.id,
+        p_name: name,
+        p_business_name: businessName,
+        p_description: description,
+        p_tagline: tagline,
+        p_whatsapp_number: whatsappNumber,
+        p_contact_email: contactEmail,
+        p_contact_phone: contactPhone,
+        p_slug: slug,
+        p_announcement: announcement,
+        p_show_announcement: body.showAnnouncement,
+      });
+      data = legacy.data;
+      error = legacy.error;
+    }
     if (error) {
       if (error.code === "23505") return jsonError("That store URL is already in use.", 409, "store_slug_exists", "slug");
-      if (isMissingBrandingRpc(error)) return jsonError("Store editing is not available until the latest database migration is applied.", 503, "store_editor_not_migrated");
+      if (isMissingContentRpc(error) || isMissingBrandingRpc(error)) return jsonError("Store editing is not available until the latest database migration is applied.", 503, "store_editor_not_migrated");
       return jsonError("We could not save your store settings.", 400, "store_settings_save_failed");
     }
     const updated = Array.isArray(data) ? data[0] : data;

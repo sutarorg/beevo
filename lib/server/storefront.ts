@@ -88,10 +88,10 @@ export async function getEligiblePublicStore(supabase: SupabaseClient, slug: str
 export async function getPublicStorefrontSettings(supabase: SupabaseClient, storeId: string) {
   const { data, error } = await supabase
     .from("storefront_settings")
-    .select("announcement,tagline,show_announcement")
+    .select("announcement,tagline,show_announcement,shipping_policy,return_policy,terms_policy")
     .eq("store_id", storeId)
     .maybeSingle();
-  if (!error) return data ?? { announcement: null, tagline: null, show_announcement: false };
+  if (!error) return data ?? { announcement: null, tagline: null, show_announcement: false, shipping_policy: null, return_policy: null, terms_policy: null };
   // During an additive rollout, preserve the legacy announcement instead of
   // making a published store silently lose its existing banner.
   const legacy = await supabase
@@ -99,8 +99,8 @@ export async function getPublicStorefrontSettings(supabase: SupabaseClient, stor
     .select("announcement")
     .eq("store_id", storeId)
     .maybeSingle();
-  if (!legacy.error) return { announcement: legacy.data?.announcement ?? null, tagline: null, show_announcement: true };
-  return { announcement: null, tagline: null, show_announcement: false };
+  if (!legacy.error) return { announcement: legacy.data?.announcement ?? null, tagline: null, show_announcement: true, shipping_policy: null, return_policy: null, terms_policy: null };
+  return { announcement: null, tagline: null, show_announcement: false, shipping_policy: null, return_policy: null, terms_policy: null };
 }
 
 export async function getPublicCategories(supabase: SupabaseClient, storeId: string) {
